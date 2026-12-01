@@ -1,3 +1,16 @@
+# Pinned to the environment serialized inside the committed checkpoints
+# (artifacts/*.zip -> system_info.txt): Windows 11, Python 3.13.7,
+# torch 2.14.1+cpu, numpy 2.5.4, cloudpickle 3.1.2 (transitive; not pinned
+# below), no GPU. The checkpoints were produced with exactly these versions.
+#
+# Platform notes (nothing below is changed by them):
+# - numpy==2.5.4 ships wheels for CPython 3.12-3.15 only; on 3.11 pip would
+#   fall back to a source build.
+# - torch==2.14.1 on PyPI is the CUDA build on Linux (~555 MB). The CPU build
+#   recorded in the checkpoints comes from the PyTorch CPU index:
+#       pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cpu
+# - scripts/analyze_committed_rollouts.py needs none of these packages:
+#   it uses the Python standard library only.
 numpy==2.5.4
 gymnasium==1.4.0
 torch==2.14.1
