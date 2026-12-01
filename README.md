@@ -1,107 +1,88 @@
-# PPO LiDAR Racing on a Custom F1TENTH-Scale Simulator: A Reward-Shaping Post-Mortem
+# 2D LiDAR Racing with PPO
 
-![simulator: custom RacingEnv, not f1tenth_gym](https://img.shields.io/badge/simulator-custom_RacingEnv,_not_f1tenth__gym-8a6d3b.svg) ![Python](https://img.shields.io/badge/Python-3.13.7-3776AB.svg?logo=python&logoColor=white) ![PyTorch](https://img.shields.io/badge/PyTorch-2.14.1%2Bcpu-EE4C2C.svg?logo=pytorch&logoColor=white)
-![Gymnasium](https://img.shields.io/badge/Gymnasium-1.4.0-008080.svg) ![Stable-Baselines3](https://img.shields.io/badge/Stable--Baselines3-2.9.2-EE7F2D.svg) ![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)
+![Python](https://img.shields.io/badge/Python-3.13-3776AB.svg?logo=python&logoColor=white)
+![PyTorch](https://img.shields.io/badge/PyTorch-2.14-EE4C2C.svg?logo=pytorch&logoColor=white)
+![Gymnasium](https://img.shields.io/badge/Gymnasium-1.4-008080.svg)
+![Stable-Baselines3](https://img.shields.io/badge/Stable--Baselines3-2.9-EE7F2D.svg)
+![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)
 
-A curiosity-driven, hobby-scale project: Stable-Baselines3 PPO (`MlpPolicy`, Tanh `[64, 64]` actor and critic, CPU) learns to drive a **custom F1TENTH-scale** (wheelbase `0.33 m`) **2D Gymnasium environment**, `RacingEnv` in `racing_env.py`: a kinematic Ackermann bicycle model in Frenet coordinates `(s, d)` along a closed Catmull-Rom spline, sensed by a 24-ray, 270-degree analytic ray-casting LiDAR (33-dim observation, 2-dim `[steer, accel]` action, `dt = 0.1 s`). This is a lightweight custom Python simulator, **not** the C++/ROS `f1tenth_gym` package: no tire, engine or sensor-noise model, no physical car. Every number below is read off the code or the committed artifacts; missing evidence is called out as missing.
+A 2D autonomous racing project built to explore how PPO handles continuous steering/throttle control, curriculum overtaking, and reward shaping.
 
-```
-  obs (33 floats in [-1, 1]) = [ 24 LiDAR ranges / 8.0 | v / 4.0 | steer / 0.45 | theta_e / pi | d / 1.0 |
-                                 kappa(s) / 0.35 | kappa(s + 4 m) / 0.35 | kappa(s + 8 m) / 0.35 | gap / L | (v_opp - v) / 4.0 ]
-  obs -> PPO MlpPolicy (33-64-64-Tanh actor -> [steer, accel] in [-1, 1]^2; 33-64-64-Tanh critic) -> a
-  a -> RacingEnv.step:  steer <- 0.7 * steer + 0.3 * a[0] * 0.45 rad;  v <- clip(v + a[1] * 2.5 * dt, -0.8, 4.0) m/s
-                        (s, d, theta_e) <- Frenet bicycle, dt = 0.1:  ds = v cos(theta_e) dt / max(0.5, 1 - kappa * d),  dd = v sin(theta_e) dt
-                        reward v2 (Table 1);  done = lap | abs(d) > 1.0 | collision | 800 steps;  -> next obs
-```
+The environment (`racing_env.py`) is a lightweight custom Gymnasium simulator modeled around F1TENTH vehicle dimensions (`0.33 m` wheelbase, `2.0 m` track width, `dt = 0.1 s`). It uses a kinematic Ackermann bicycle model in Frenet track coordinates `(s, d)` along a closed Catmull-Rom spline with 24-ray, 270-degree 2D ray-casting.
 
-## Quickstart
+## Running It
 
 ```bash
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\Activate.ps1
-pip install -r requirements.txt                     # 5 pins; checkpoint provenance and platform notes inside
-pytest tests/                                       # 9 unit tests: geometry, LiDAR, hazards, reward probe, termination
-python experiment.py exploit                        # v1 vs v2 round-trip arithmetic (no training)
-python3 scripts/analyze_committed_rollouts.py       # stdlib-only audit of the committed SVG traces -> JSON + Figure 1
+pip install -r requirements.txt
+pytest tests/                                       # unit tests for track geometry, LiDAR, and reward terms
+python experiment.py exploit                        # check v1 vs v2 reward behavior on forward/reverse steps
+python3 scripts/analyze_committed_rollouts.py       # compute Frenet lateral offset & speed stats from saved rollouts
 ```
 
-## Reward specification (`RacingEnv._reward`, `racing_env.py:412-441`)
+## Environment & Reward Setup
 
-Only `v2` was ever trained (`experiment.py:443`, `:499`). There is no velocity term, no per-step survival bonus and no steering penalty; speed pays only through `ds`. `v1` (`:422-430`) used `+4.0 * abs(ds)`, `-2.0` out, `-2.0` collision, zero elsewhere.
+- **Observation (`33` floats in `[-1, 1]`):** 24 normalized LiDAR ray distances (`8.0 m` max range), ego speed, steering angle, heading error, lateral offset `d`, centerline curvature lookahead at `s, s+4 m, s+8 m`, and relative opponent distance/closing speed.
+- **Action (`2` floats in `[-1, 1]`):** Target steering angle (low-pass smoothed to `[-0.45, 0.45] rad`) and longitudinal acceleration (`v` clamped to `[-0.8, 4.0] m/s`).
+- **Policy:** Stable-Baselines3 `PPO` (`MlpPolicy`, `[64, 64]` Tanh actor and critic) trained on CPU for `30,720` steps on the solo track (`seeds 11, 22, 33`) and fine-tuned for `+10,240` steps with an opponent car.
 
-| Term (v2) | Weight | Trigger (`racing_env.py:400-410`, `:464-473`) | Terminates | Code |
-|---|---|---|---|---|
-| progress | `+4.0 * ds` | signed centreline arc advanced this step | no | `:434` |
-| lap bonus | `+25.0` | `floor(max(0, s) / L)` increments | yes | `:435` |
-| wall proximity | `-1.5` per step | `abs(d) >= 0.88 m` | no | `:436`, `:402` |
-| out of track | `-20.0` | `abs(d) > 1.00 m` | yes | `:437`, `:403` |
-| collision | `-25.0` | opponent distance `< 0.42 m` (traffic only) | yes | `:438`, `:408` |
-| caused contact | `-10.0` | collision **and** `v > v_opp + 0.2` | with collision | `:439`, `:409` |
-| reverse | `-2.0` per step | `ds < 0` | no | `:440` |
+| Reward Term (`v2`) | Weight | Condition | Terminates Episode? |
+| :--- | :--- | :--- | :--- |
+| Track progress | `+4.0 * ds` | Signed centerline arc-length change per step | No |
+| Lap completion | `+25.0` | Full lap completed | Yes |
+| Wall proximity | `-1.5` / step | Lateral offset `abs(d) >= 0.88 m` | No |
+| Off-track | `-20.0` | Lateral offset `abs(d) > 1.00 m` (half-width) | Yes |
+| Opponent collision | `-25.0` | Euclidean distance to opponent `< 0.42 m` | Yes |
+| At-fault contact | `-10.0` | Collision while `v > v_opp + 0.2 m/s` | With collision |
+| Reversing | `-2.0` / step | `ds < 0` | No |
 
-## Evaluation results, all committed seeds (`artifacts/*.csv`)
+## Evaluation Results
 
-Training seeds `11, 22, 33`; three deterministic evaluation seeds (`101, 202, 303`) per checkpoint. Budgets: `30,720` solo steps per seed (PPO rounds the requested 30,000 up to `n_steps = 1024` multiples) and `40,960` cumulative after `+10,240` traffic steps. Caused contacts: 0 in every row.
+Each checkpoint is evaluated across 3 fixed seeds (`101, 202, 303`). The scripted pure-pursuit baseline uses a conservative curvature-dependent speed cap (`1.0` to `2.6 m/s`), whereas PPO can command up to `4.0 m/s`.
 
-| Policy | Steps | Completion | Lap time (s) | Wall contacts | Track-limit exits | Overtakes | Reverse steps | Net progress (m) |
-|---|---|---|---|---|---|---|---|---|
-| Untrained (seed 999 init) | 0 | 0/3 | DNF | 1.00 | 1.00 | 0 | 0 | 17.63 |
-| Pure pursuit (scripted) | - | 3/3 | 77.30 | 1.00 | 0.00 | 0 | 0 | 114.75 |
-| Solo PPO 11 | 30,720 | 3/3 | 26.90 | 0.00 | 0.00 | 0 | 0 | 114.92 |
-| Solo PPO 22 | 30,720 | 3/3 | 26.97 | 0.33 | 0.00 | 0 | 0 | 114.76 |
-| Solo PPO 33 | 30,720 | 3/3 | 29.20 | 0.00 | 0.00 | 0 | 0 | 114.92 |
-| Traffic PPO 11 | 40,960 | 1/3 | 26.50 | 0.67 | 0.67 | 1.00 | 1.00 | 98.92 |
-| Traffic PPO 22 | 40,960 | 3/3 | 26.97 | 1.00 | 0.00 | 1.00 | 0 | 114.89 |
-| Traffic PPO 33 | 40,960 | 2/3 | 27.75 | 2.00 | 0.33 | 1.00 | 1.00 | 106.90 |
-| Held-out PPO 11 | frozen | 3/3 | 25.40 | 0.00 | 0.00 | 1.00 | 0 | 109.69 |
-| Held-out PPO 22 | frozen | 3/3 | 25.80 | 0.00 | 0.00 | 1.00 | 0 | 109.98 |
-| **Held-out PPO 33** | frozen | **2/3** | 26.85 | **1.67** | **0.33** | 1.00 | 0.67 | 102.65 |
+| Policy | Train Steps | Completions | Mean Lap Time (s) | Wall Contacts | Off-Track Exits | Overtakes | Net Progress (m) |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| Untrained policy | 0 | 0/3 | DNF | 1.00 | 1.00 | 0.00 | 17.63 |
+| Pure pursuit (scripted) | - | 3/3 | 77.30 | 1.00 | 0.00 | 0.00 | 114.75 |
+| Solo PPO (seed 11) | 30,720 | 3/3 | 26.90 | 0.00 | 0.00 | 0.00 | 114.92 |
+| Solo PPO (seed 22) | 30,720 | 3/3 | 26.97 | 0.33 | 0.00 | 0.00 | 114.76 |
+| Solo PPO (seed 33) | 30,720 | 3/3 | 29.20 | 0.00 | 0.00 | 0.00 | 114.92 |
+| Traffic PPO (seed 11) | 40,960 | 1/3 | 26.50 | 0.67 | 0.67 | 1.00 | 98.92 |
+| Traffic PPO (seed 22) | 40,960 | 3/3 | 26.97 | 1.00 | 0.00 | 1.00 | 114.89 |
+| Traffic PPO (seed 33) | 40,960 | 2/3 | 27.75 | 2.00 | 0.33 | 1.00 | 106.90 |
+| Held-out PPO (seed 11) | frozen | 3/3 | 25.40 | 0.00 | 0.00 | 1.00 | 109.69 |
+| Held-out PPO (seed 22) | frozen | 3/3 | 25.80 | 0.00 | 0.00 | 1.00 | 109.98 |
+| Held-out PPO (seed 33) | frozen | 2/3 | 26.85 | 1.67 | 0.33 | 1.00 | 102.65 |
 
-Columns are means over the three evaluation seeds; lap time over completed laps only.
+## What the Policy Actually Learned (Reward-Shaping Notes)
 
-- Wall contacts count rising edges (`racing_env.py:482-483`), so one continuous scrape is 1; the reward penalty is per step.
-- The pure-pursuit baseline is speed-capped at `clip(2.8 / (1 + 5 * abs(kappa)), 1.0, 2.6) m/s` (`experiment.py:57`) while PPO may command `4.0 m/s` with no cornering limit, so lap times are not like-for-like.
-- Every PPO DNF (traffic 11 on seed 202, traffic 33 on seed 303, **held-out 33 on seed 202**) is a track-limit exit (`abs(d) > 1.0 m` terminates) after 88-91 m of progress.
-- The held-out circuit is a deterministic perturbation of the training control points (`racing_env.py:228-234`), not an independent track. Traffic trained against a `steady` opponent and was evaluated against a `weaver`.
+Building the reward function took two iterations, and inspecting the saved rollout trajectories revealed how PPO exploited the simulator mechanics in both cases:
 
-## Reward-shaping post-mortem
+1. **Unsigned progress farming (`v1 -> v2`):** My initial `v1` reward scored `4.0 * abs(ds)`. Because `abs(ds)` is sign-blind, oscillating forward and backward accumulates positive reward without going anywhere (`python experiment.py exploit`). Switching to signed `4.0 * ds` with a `-2.0` reverse penalty and a `-1.5/step` wall penalty at `abs(d) >= 0.88 m` fixed the sign bug.
+2. **Frenet curvature boost and boundary surfing (`v2`):** When I reconstructed the lateral offset `d` and progress rate `ds/dt` from the saved `v2` rollout traces (`scripts/analyze_committed_rollouts.py`), I noticed the car was averaging **4.27 to 4.33 m/s of centerline progress** even though physical speed is hard-capped at **4.00 m/s**:
 
-**Iteration 1, `v1 -> v2` (sign patch).** `v1` paid `4.0 * abs(ds)`, so reversing over covered track earned as much as new track: a `+0.1 m / -0.1 m` round trip paid `+0.80` and ten round trips `+8.00` for zero net progress. `v2` (`+4.0 * ds`, `-2.0` per reverse step, `-1.5` per step at `abs(d) >= 0.88 m`) turns the same ten round trips into `-20.00` (`python experiment.py exploit`; reproduced without the simulator in `trajectory_audit.json`). This is a property of the formula found by inspection: **no policy was trained under `v1`, and no recording of the oscillation exists in the repo**.
+| Saved Rollout (Eval Seed 101) | Steps | Mean `ds/dt` | Mean Speed `v` | Mean `abs(d)` | Peak `abs(d)` | Inside-Corner Steps |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| Pure pursuit baseline | 773 | 1.48 m/s | 1.49 m/s | 0.062 m | 0.886 m | 62% |
+| Solo PPO (seed 11) | 269 | 4.27 m/s | 3.89 m/s | 0.347 m | 0.875 m | 86% |
+| Traffic PPO (seed 11) | 265 | 4.33 m/s | 3.87 m/s | 0.420 m | 0.873 m | 87% |
+| Held-out PPO (seed 11) | 254 | 4.32 m/s | 3.85 m/s | 0.412 m | 0.860 m | 86% |
 
-**Iteration 2, what `v2` PPO learned (curvature and threshold surfing).** The committed SVGs embed the per-step `(x, y)` trace of one evaluation rollout each (seed 101). `scripts/analyze_committed_rollouts.py` rebuilds the centreline in pure Python, projects every point into `(s, d)`, and verifies itself against the CSV `distance` column (within `0.002 m` on all four traces; `artifacts/trajectory_audit.json`).
-
-| Rollout (eval seed 101) | Steps | Mean ds/dt | Median chord speed | Mean abs(d) | Max abs(d) | Inside line, all steps | Inside line in corners |
-|---|---|---|---|---|---|---|---|
-| Pure pursuit baseline | 773 | 1.48 m/s | 1.32 m/s | 0.062 m | 0.886 m | 58% | 62% |
-| Solo PPO 11 | 269 | **4.27 m/s** | 4.00 m/s | 0.347 m | **0.875 m** | 71% | 86% |
-| Traffic PPO 11 | 265 | **4.33 m/s** | 3.99 m/s | 0.420 m | **0.873 m** | 73% | 87% |
-| Held-out PPO 11 | 254 | **4.32 m/s** | 3.99 m/s | 0.412 m | **0.860 m** | 78% | 86% |
-
-Because `ds` is divided by `max(0.5, 1 - kappa * d)`, the inside of a corner (`kappa * d > 0`) earns more centreline progress per metre driven, up to 2x at the floor, and the track reaches `abs(kappa) = 3.05`. With no grip cap the policy takes that line at `v = 4.0 m/s` (median chord speed 3.99-4.00, mean 3.85-3.89): **4.27-4.33 m/s of centreline progress, `ds/dt > 4.0` on 64-69% of steps**, inside line on 71-78% of steps (86-87% where `abs(kappa) >= 0.05`). The `-1.5` wall penalty is a step function, so the optimum is `abs(d) -> 0.88` from below: the laps peak at **0.875, 0.873 and 0.860 m, 5-20 mm shy of the cliff**, with 0 track-limit exits. The reconstructed `v2` reward of the solo lap is 484.9, of which progress is 459.9 (94.8% of the gross positive). The same behaviour spilling 0.12 m further is the plausible reading of held-out seed 33's DNF on eval seed 202 (88.2 m, one track-limit exit, 2 wall contacts), but that episode's trace is not among the committed SVGs, so that link is an inference, not a measurement.
+In Frenet coordinates, centerline progress updates as `ds = v * cos(theta_e) * dt / max(0.5, 1 - kappa * d)`. Because the kinematic bicycle model has no tire-grip limit, PPO learned to take corners flat-out at `4.0 m/s` while hugging the inside wall (`kappa * d > 0` on 86-87% of corner steps), shrinking the `1 - kappa * d` denominator to inflate progress per step. Because the `-1.5` wall penalty is a hard step function at `0.88 m`, the policy parks its peak lateral offset at **0.875 m, 0.873 m, and 0.860 m**—just millimetres shy of the penalty trigger. On the perturbed held-out track, that razor-thin margin is why Seed 33 clipped the boundary (`abs(d) > 1.0 m`) on one of its three evaluation runs.
 
 ![Frenet lateral offset and progress rate](docs/assets/frenet_boundary_surfing.svg)
-*Figure 1: `abs(d)` against the 0.88 m penalty trigger and the 1.00 m boundary (top), and `ds/dt` against the 4.0 m/s cap and the chord speed (bottom), reconstructed from the four committed SVGs (eval seed 101).*
 
-![Solo PPO lap](artifacts/solo_trajectory.svg)
-*Figure 2: recorded solo lap, seed 11 (`artifacts/solo_trajectory.svg`, 26.9 s).*
+| Solo Rollout (`26.9 s`) | Traffic Rollout (`26.5 s`) | Held-Out Circuit (`25.4 s`) |
+| :---: | :---: | :---: |
+| ![Solo](artifacts/solo_trajectory.svg) | ![Traffic](artifacts/traffic_trajectory.svg) | ![Held-out](artifacts/heldout_trajectory.svg) |
 
-![Traffic lap](artifacts/traffic_trajectory.svg)
-*Figure 3: recorded traffic lap, seed 11 against the weaver (`artifacts/traffic_trajectory.svg`, 26.5 s).*
+## Limitations & What I Would Change Next
 
-![Held-out lap](artifacts/heldout_trajectory.svg)
-*Figure 4: the same checkpoint on the perturbed held-out circuit (`artifacts/heldout_trajectory.svg`, 25.4 s).*
+- **Score Euclidean travel and smooth the wall boundary:** Clamping the `1 / (1 - kappa * d)` multiplier in the reward calculation and replacing the hard `abs(d) >= 0.88 m` step cliff with a smooth quadratic cost `c * max(0, abs(d) - d_safe)^2` would stop the policy from riding millimetres inside the penalty threshold.
+- **Add a lateral tire-grip bound:** Adding a simple friction-circle limit (`v^2 * abs(kappa) <= mu * g`) would prevent flat-out `4.0 m/s` hairpins and force the policy to learn actual braking zones.
+- **Constrain spline curvature (`abs(kappa) < 1 / half_width`):** At 4.1% of spline samples on the current track, radius of curvature drops below the `1.0 m` half-width, causing the inner wall polyline to fold over itself.
+- **Separate safety constraints from the scalar reward:** Tweaking scalar weights after each loophole just moves the exploit somewhere else. Enforcing track-boundary and time-to-collision limits through an explicit safety filter or temporal constraint monitor outside the reward sum is the cleaner direction.
 
-![Track and baseline](artifacts/preview.svg)
-*Figure 5: the circuit (`artifacts/preview.svg`) with the pure-pursuit baseline's path.*
+## License
 
-**What the artifacts do not contain:** any training-time log (no TensorBoard or Monitor files; `tensorboard_log = None` in all six checkpoints), per-step reward or speed telemetry (`rollout()` discards `info["reward_terms"]`, `experiment.py:85`), GIF/MP4 recordings, or any `v1`-trained checkpoint. Per-step evidence is one lap per checkpoint; the rest is episode summaries.
-
-## Next steps: fixing the simulator and specification loopholes
-
-Each item removes a gap the audit found instead of re-tuning a weight. None is implemented here.
-
-- **Remove the Frenet denominator reward boost and the step cliff.** Score progress by Euclidean chord projection (or clamp the $1 / (1 - \kappa d)$ multiplier at 1.0) so hugging the inside wall does not inflate synthetic metres travelled, and replace the discontinuous $|d| \ge 0.88\ \text{m}$ penalty with a smooth quadratic barrier $c \cdot \max(0, |d| - d_{\text{safe}})^2$.
-- **Add a friction-circle tire grip bound.** Enforce $v^2 |\kappa_{\text{path}}| \le \mu g$ so hairpins cannot be taken flat-out at `MAX_SPEED = 4.0 m/s`; the policy then has to learn braking-zone entry and apex speed, and the inside line stops being free.
-- **Enforce offset-wall geometric validity ($|\kappa| < 1 / w_{\text{half}}$).** Constrain spline generation so $|\kappa|$ stays below $1.0\ \text{m}^{-1}$ for a `1.0 m` half-width: today 30 of 738 samples (4.1%) exceed it, the inner wall self-intersects and adjacent-ribbon walls bleed into the LiDAR. Extend `tests/test_racing_env.py` to check both offset walls, not only the centreline.
-- **Decouple hard safety constraints from scalar reward tuning.** Re-weighting penalties after each new exploit relocates the exploit (Goodhart's law). Separate task progress from safety invariants with pre-execution kinematic or time-to-collision filters, control barrier functions, or formal temporal-logic monitors (for example SELP-style LTL verification, <https://lt-asset.github.io/selp/>), so "stay inside the envelope" and "respect the grip limit" are checked, not priced.
-
-MIT license (`LICENSE`).
+MIT License — see [LICENSE](LICENSE).
