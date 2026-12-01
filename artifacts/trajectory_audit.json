@@ -1,0 +1,891 @@
+{
+  "generated_by": "scripts/analyze_committed_rollouts.py (standard library only; no simulator, no checkpoints)",
+  "method": {
+    "trace_source": "red polyline (stroke #ff5a5f) in each SVG = per-step ego (x, y) written by experiment.write_svg",
+    "geometry": "Catmull-Rom centreline, tangents, curvatures and wall bounds mirrored from racing_env.TrackSpec",
+    "projection": "nearest centreline segment searched in a +/-60 sample window around the previous step, so s follows the same continuous track section the environment integrated; s unwrapped across the start/finish line",
+    "accuracy": "SVG coordinates are rounded to 0.1 px (about 3 mm at this scale), so lateral offsets are accurate to roughly 0.01 m and a wall flag within a few millimetres of 0.88 m may differ from the environment's own flag",
+    "not_recorded_in_svgs": "speed, heading error, steering, reward terms, opponent pose; collision/caused flags cannot be reconstructed"
+  },
+  "constants_check": {
+    "DT": {
+      "mirrored": 0.1,
+      "parsed": 0.1,
+      "match": true
+    },
+    "MAX_SPEED": {
+      "mirrored": 4.0,
+      "parsed": 4.0,
+      "match": true
+    },
+    "MIN_SPEED": {
+      "mirrored": -0.8,
+      "parsed": -0.8,
+      "match": true
+    },
+    "MAX_STEER": {
+      "mirrored": 0.45,
+      "parsed": 0.45,
+      "match": true
+    },
+    "WHEELBASE": {
+      "mirrored": 0.33,
+      "parsed": 0.33,
+      "match": true
+    },
+    "ACCELERATION": {
+      "mirrored": 2.5,
+      "parsed": 2.5,
+      "match": true
+    },
+    "BEAMS": {
+      "mirrored": 24,
+      "parsed": 24,
+      "match": true
+    },
+    "MAX_RANGE": {
+      "mirrored": 8.0,
+      "parsed": 8.0,
+      "match": true
+    },
+    "max_steps": {
+      "mirrored": 800,
+      "parsed": 800,
+      "match": true
+    },
+    "half_width": {
+      "mirrored": 1.0,
+      "parsed": 1.0,
+      "match": true
+    },
+    "samples_per_segment": {
+      "mirrored": 18,
+      "parsed": 18,
+      "match": true
+    },
+    "wall_margin": {
+      "mirrored": 0.12,
+      "parsed": 0.12,
+      "match": true
+    },
+    "curvature_obs_scale": {
+      "mirrored": 0.35,
+      "parsed": 0.35,
+      "match": true
+    },
+    "reward_v1": {
+      "mirrored": {
+        "progress": 4.0,
+        "lap": 25.0,
+        "wall": 0.0,
+        "out": -2.0,
+        "collision": -2.0,
+        "caused": 0.0,
+        "reverse": 0.0
+      },
+      "parsed": {
+        "progress": 4.0,
+        "lap": 25.0,
+        "wall": 0.0,
+        "out": -2.0,
+        "collision": -2.0,
+        "caused": 0.0,
+        "reverse": 0.0
+      },
+      "match": true
+    },
+    "reward_v2": {
+      "mirrored": {
+        "progress": 4.0,
+        "lap": 25.0,
+        "wall": -1.5,
+        "out": -20.0,
+        "collision": -25.0,
+        "caused": -10.0,
+        "reverse": -2.0
+      },
+      "parsed": {
+        "progress": 4.0,
+        "lap": 25.0,
+        "wall": -1.5,
+        "out": -20.0,
+        "collision": -25.0,
+        "caused": -10.0,
+        "reverse": -2.0
+      },
+      "match": true
+    },
+    "width": {
+      "mirrored": 1100,
+      "parsed": 1100,
+      "match": true
+    },
+    "height": {
+      "mirrored": 680,
+      "parsed": 680,
+      "match": true
+    },
+    "padding": {
+      "mirrored": 42,
+      "parsed": 42,
+      "match": true
+    },
+    "margin": {
+      "mirrored": 1.8,
+      "parsed": 1.8,
+      "match": true
+    },
+    "EVAL_SEEDS": {
+      "mirrored": [
+        101,
+        202,
+        303
+      ],
+      "parsed": [
+        101,
+        202,
+        303
+      ],
+      "match": true
+    },
+    "TRAIN_POINTS": {
+      "mirrored": [
+        [
+          -7.5,
+          -6.0
+        ],
+        [
+          0.0,
+          -6.0
+        ],
+        [
+          7.5,
+          -6.0
+        ],
+        [
+          10.5,
+          -5.5
+        ],
+        [
+          13.0,
+          -3.0
+        ],
+        [
+          13.5,
+          1.0
+        ],
+        [
+          13.0,
+          4.5
+        ],
+        [
+          11.0,
+          6.5
+        ],
+        [
+          8.0,
+          7.0
+        ],
+        [
+          6.5,
+          6.0
+        ],
+        [
+          6.0,
+          4.3
+        ],
+        [
+          7.0,
+          3.2
+        ],
+        [
+          9.0,
+          3.0
+        ],
+        [
+          10.2,
+          1.5
+        ],
+        [
+          10.0,
+          -0.5
+        ],
+        [
+          8.8,
+          -2.2
+        ],
+        [
+          7.2,
+          -2.7
+        ],
+        [
+          5.8,
+          -1.5
+        ],
+        [
+          2.0,
+          2.2
+        ],
+        [
+          0.0,
+          5.5
+        ],
+        [
+          -2.0,
+          2.0
+        ],
+        [
+          -3.2,
+          -2.8
+        ],
+        [
+          -5.0,
+          -3.8
+        ],
+        [
+          -7.2,
+          -3.5
+        ],
+        [
+          -8.6,
+          -2.2
+        ],
+        [
+          -8.7,
+          -0.8
+        ],
+        [
+          -7.5,
+          0.2
+        ],
+        [
+          -5.7,
+          0.3
+        ],
+        [
+          -4.5,
+          1.2
+        ],
+        [
+          -4.6,
+          2.4
+        ],
+        [
+          -6.0,
+          3.1
+        ],
+        [
+          -8.0,
+          3.0
+        ],
+        [
+          -9.2,
+          3.8
+        ],
+        [
+          -9.0,
+          5.5
+        ],
+        [
+          -10.5,
+          7.0
+        ],
+        [
+          -13.0,
+          6.5
+        ],
+        [
+          -14.5,
+          4.5
+        ],
+        [
+          -15.0,
+          1.5
+        ],
+        [
+          -14.8,
+          -2.5
+        ],
+        [
+          -13.0,
+          -5.0
+        ],
+        [
+          -10.0,
+          -6.0
+        ]
+      ],
+      "parsed": [
+        [
+          -7.5,
+          -6.0
+        ],
+        [
+          0.0,
+          -6.0
+        ],
+        [
+          7.5,
+          -6.0
+        ],
+        [
+          10.5,
+          -5.5
+        ],
+        [
+          13.0,
+          -3.0
+        ],
+        [
+          13.5,
+          1.0
+        ],
+        [
+          13.0,
+          4.5
+        ],
+        [
+          11.0,
+          6.5
+        ],
+        [
+          8.0,
+          7.0
+        ],
+        [
+          6.5,
+          6.0
+        ],
+        [
+          6.0,
+          4.3
+        ],
+        [
+          7.0,
+          3.2
+        ],
+        [
+          9.0,
+          3.0
+        ],
+        [
+          10.2,
+          1.5
+        ],
+        [
+          10.0,
+          -0.5
+        ],
+        [
+          8.8,
+          -2.2
+        ],
+        [
+          7.2,
+          -2.7
+        ],
+        [
+          5.8,
+          -1.5
+        ],
+        [
+          2.0,
+          2.2
+        ],
+        [
+          0.0,
+          5.5
+        ],
+        [
+          -2.0,
+          2.0
+        ],
+        [
+          -3.2,
+          -2.8
+        ],
+        [
+          -5.0,
+          -3.8
+        ],
+        [
+          -7.2,
+          -3.5
+        ],
+        [
+          -8.6,
+          -2.2
+        ],
+        [
+          -8.7,
+          -0.8
+        ],
+        [
+          -7.5,
+          0.2
+        ],
+        [
+          -5.7,
+          0.3
+        ],
+        [
+          -4.5,
+          1.2
+        ],
+        [
+          -4.6,
+          2.4
+        ],
+        [
+          -6.0,
+          3.1
+        ],
+        [
+          -8.0,
+          3.0
+        ],
+        [
+          -9.2,
+          3.8
+        ],
+        [
+          -9.0,
+          5.5
+        ],
+        [
+          -10.5,
+          7.0
+        ],
+        [
+          -13.0,
+          6.5
+        ],
+        [
+          -14.5,
+          4.5
+        ],
+        [
+          -15.0,
+          1.5
+        ],
+        [
+          -14.8,
+          -2.5
+        ],
+        [
+          -13.0,
+          -5.0
+        ],
+        [
+          -10.0,
+          -6.0
+        ]
+      ],
+      "match": true
+    }
+  },
+  "thresholds": {
+    "wall_penalty_abs_d_ge_m": 0.88,
+    "track_boundary_abs_d_gt_m": 1.0,
+    "max_speed_m_per_s": 4.0,
+    "dt_s": 0.1
+  },
+  "track_geometry": {
+    "train": {
+      "samples": 738,
+      "lap_length_m": 114.63552595108452,
+      "half_width_m": 1.0,
+      "abs_curvature_max": 3.0535420635018395,
+      "abs_curvature_mean": 0.352749995056658,
+      "samples_abs_curvature_gt_1_over_half_width": 30,
+      "samples_abs_curvature_gt_0.35": 286,
+      "outer_wall_self_intersections": 3,
+      "inner_wall_self_intersections": 1,
+      "min_distance_between_non_neighbour_centreline_samples_m": 0.8890367758022989,
+      "non_neighbour_centreline_sample_pairs_closer_than_track_width": 3547
+    },
+    "heldout": {
+      "samples": 738,
+      "lap_length_m": 109.58645734246673,
+      "half_width_m": 1.0,
+      "abs_curvature_max": 3.1741670464239817,
+      "abs_curvature_mean": 0.3701888600205934,
+      "samples_abs_curvature_gt_1_over_half_width": 37,
+      "samples_abs_curvature_gt_0.35": 299,
+      "outer_wall_self_intersections": 4,
+      "inner_wall_self_intersections": 2,
+      "min_distance_between_non_neighbour_centreline_samples_m": 0.8867842042749072,
+      "non_neighbour_centreline_sample_pairs_closer_than_track_width": 3941
+    }
+  },
+  "reward_probe": {
+    "note": "arithmetic of _reward() for a synthetic round trip; this is not a rollout",
+    "deltas_m": [
+      0.1,
+      -0.1,
+      0.1,
+      -0.1,
+      0.1,
+      -0.1,
+      0.1,
+      -0.1,
+      0.1,
+      -0.1,
+      0.1,
+      -0.1,
+      0.1,
+      -0.1,
+      0.1,
+      -0.1,
+      0.1,
+      -0.1,
+      0.1,
+      -0.1
+    ],
+    "v1_round_trip_total": 8.000000000000002,
+    "v2_round_trip_total": -20.0,
+    "v1_single_forward_step": 0.4,
+    "v1_single_reverse_step": 0.4,
+    "v2_single_forward_step": 0.4,
+    "v2_single_reverse_step": -2.4,
+    "v2_progress_reward_at_max_speed_on_centreline_per_step": 1.6,
+    "v2_wall_penalty_per_step": -1.5
+  },
+  "traces": [
+    {
+      "svg": "artifacts/preview.svg",
+      "svg_title": "Complex circuit smoke trajectory: train",
+      "track": "train",
+      "policy": "pure_pursuit",
+      "checkpoint": "none (scripted controller)",
+      "evaluation_seed": 101,
+      "label": "Pure pursuit baseline",
+      "colour": "#8d939b",
+      "trace_points": 774,
+      "steps": 773,
+      "lap_length_m": 114.63552595108452,
+      "net_progress_m": 114.75315803507557,
+      "csv_distance_m": 114.75353801904892,
+      "csv_lap_time_s": 77.30000000000001,
+      "csv_completion": 1,
+      "csv_wall_contacts_rising_edge": 1,
+      "csv_reverse_steps": 0,
+      "abs_distance_error_m": 0.00037998397334604306,
+      "mean_progress_rate_m_per_s": 1.4845169215404341,
+      "mean_cartesian_speed_m_per_s": 1.4933550962122697,
+      "median_cartesian_speed_m_per_s": 1.3180622279172356,
+      "max_cartesian_speed_m_per_s": 2.6217304491828646,
+      "max_progress_rate_m_per_s": 2.621720140914512,
+      "steps_progress_rate_above_max_speed": 0,
+      "steps_cartesian_speed_above_max_speed": 0,
+      "abs_lateral_offset": {
+        "mean_m": 0.06203951952138023,
+        "median_m": 0.02599190627182131,
+        "pstdev_m": 0.10754668926966562,
+        "max_m": 0.8857491721497385,
+        "fraction_steps_ge": {
+          "0.50": 0.011627906976744186,
+          "0.70": 0.00904392764857881,
+          "0.80": 0.00516795865633075,
+          "0.85": 0.003875968992248062,
+          "0.88": 0.0012919896640826874
+        },
+        "distance_of_max_below_wall_threshold_m": -0.0057491721497384685
+      },
+      "inside_of_corner_fraction": {
+        "definition": "fraction of steps with sign(d) == sign(kappa); by |kappa| threshold, and over all steps",
+        "by_abs_curvature_threshold": {
+          "0.05": {
+            "steps": 636,
+            "fraction_inside": 0.6147798742138365
+          },
+          "0.10": {
+            "steps": 575,
+            "fraction_inside": 0.6226086956521739
+          },
+          "0.20": {
+            "steps": 465,
+            "fraction_inside": 0.6559139784946236
+          }
+        },
+        "fraction_over_all_steps": 0.5762273901808785
+      },
+      "reverse_steps_reconstructed": 0,
+      "wall_steps_reconstructed_abs_d_ge_0.88": 1,
+      "out_steps_reconstructed_abs_d_gt_1.00": 0,
+      "implied_reward_v2": {
+        "note": "computed from the reconstructed path with the v2 weights; collision terms need the opponent pose and are set to 0 only for completed laps",
+        "terms": {
+          "progress": 459.0126321403023,
+          "wall": -1.5,
+          "out": -0.0,
+          "reverse": -0.0,
+          "lap": 25.0,
+          "collision": 0.0,
+          "caused": 0.0
+        },
+        "total": 482.5126321403023,
+        "progress_share_of_gross_positive": 0.9483484555156131
+      },
+      "checks": {
+        "distance_matches_csv": true,
+        "step_count_matches_lap_time": true,
+        "reverse_steps_match_csv": true,
+        "completed_lap_stays_inside_track_boundary": true
+      }
+    },
+    {
+      "svg": "artifacts/solo_trajectory.svg",
+      "svg_title": "Complex circuit smoke trajectory: train",
+      "track": "train",
+      "policy": "ppo_seed_11",
+      "checkpoint": "artifacts/solo_seed_11.zip (30,720 steps, reward v2)",
+      "evaluation_seed": 101,
+      "label": "PPO solo, seed 11",
+      "colour": "#d62828",
+      "trace_points": 270,
+      "steps": 269,
+      "lap_length_m": 114.63552595108452,
+      "net_progress_m": 114.97161761963038,
+      "csv_distance_m": 114.97195519094448,
+      "csv_lap_time_s": 26.900000000000002,
+      "csv_completion": 1,
+      "csv_wall_contacts_rising_edge": 0,
+      "csv_reverse_steps": 0,
+      "abs_distance_error_m": 0.0003375713141053893,
+      "mean_progress_rate_m_per_s": 4.274037829726036,
+      "mean_cartesian_speed_m_per_s": 3.890603197970614,
+      "median_cartesian_speed_m_per_s": 3.9951107926811646,
+      "max_cartesian_speed_m_per_s": 6.6407665513613585,
+      "max_progress_rate_m_per_s": 7.952894845216463,
+      "steps_progress_rate_above_max_speed": 179,
+      "steps_cartesian_speed_above_max_speed": 45,
+      "abs_lateral_offset": {
+        "mean_m": 0.347192718148197,
+        "median_m": 0.3362328542620125,
+        "pstdev_m": 0.2246008374008454,
+        "max_m": 0.874760547617908,
+        "fraction_steps_ge": {
+          "0.50": 0.3074074074074074,
+          "0.70": 0.06296296296296296,
+          "0.80": 0.007407407407407408,
+          "0.85": 0.003703703703703704,
+          "0.88": 0.0
+        },
+        "distance_of_max_below_wall_threshold_m": 0.0052394523820920025
+      },
+      "inside_of_corner_fraction": {
+        "definition": "fraction of steps with sign(d) == sign(kappa); by |kappa| threshold, and over all steps",
+        "by_abs_curvature_threshold": {
+          "0.05": {
+            "steps": 184,
+            "fraction_inside": 0.8586956521739131
+          },
+          "0.10": {
+            "steps": 156,
+            "fraction_inside": 0.8974358974358975
+          },
+          "0.20": {
+            "steps": 120,
+            "fraction_inside": 0.9083333333333333
+          }
+        },
+        "fraction_over_all_steps": 0.7111111111111111
+      },
+      "reverse_steps_reconstructed": 0,
+      "wall_steps_reconstructed_abs_d_ge_0.88": 0,
+      "out_steps_reconstructed_abs_d_gt_1.00": 0,
+      "implied_reward_v2": {
+        "note": "computed from the reconstructed path with the v2 weights; collision terms need the opponent pose and are set to 0 only for completed laps",
+        "terms": {
+          "progress": 459.8864704785215,
+          "wall": -0.0,
+          "out": -0.0,
+          "reverse": -0.0,
+          "lap": 25.0,
+          "collision": 0.0,
+          "caused": 0.0
+        },
+        "total": 484.8864704785215,
+        "progress_share_of_gross_positive": 0.94844153936626
+      },
+      "checks": {
+        "distance_matches_csv": true,
+        "step_count_matches_lap_time": true,
+        "reverse_steps_match_csv": true,
+        "completed_lap_stays_inside_track_boundary": true
+      }
+    },
+    {
+      "svg": "artifacts/traffic_trajectory.svg",
+      "svg_title": "Complex circuit smoke trajectory: train",
+      "track": "train",
+      "policy": "traffic_ppo_seed_11",
+      "checkpoint": "artifacts/traffic_seed_11.zip (40,960 steps, reward v2)",
+      "evaluation_seed": 101,
+      "label": "PPO traffic, seed 11",
+      "colour": "#f77f00",
+      "trace_points": 266,
+      "steps": 265,
+      "lap_length_m": 114.63552595108452,
+      "net_progress_m": 114.69266153473731,
+      "csv_distance_m": 114.69297551064922,
+      "csv_lap_time_s": 26.5,
+      "csv_completion": 1,
+      "csv_wall_contacts_rising_edge": 0,
+      "csv_reverse_steps": 0,
+      "abs_distance_error_m": 0.0003139759119079599,
+      "mean_progress_rate_m_per_s": 4.328024963574993,
+      "mean_cartesian_speed_m_per_s": 3.871182953729733,
+      "median_cartesian_speed_m_per_s": 3.9944038810959026,
+      "max_cartesian_speed_m_per_s": 6.340830512203833,
+      "max_progress_rate_m_per_s": 10.402749864707772,
+      "steps_progress_rate_above_max_speed": 169,
+      "steps_cartesian_speed_above_max_speed": 48,
+      "abs_lateral_offset": {
+        "mean_m": 0.41970290133370614,
+        "median_m": 0.4449968021349876,
+        "pstdev_m": 0.26250423734533884,
+        "max_m": 0.872669105387727,
+        "fraction_steps_ge": {
+          "0.50": 0.4398496240601504,
+          "0.70": 0.18045112781954886,
+          "0.80": 0.03007518796992481,
+          "0.85": 0.0037593984962406013,
+          "0.88": 0.0
+        },
+        "distance_of_max_below_wall_threshold_m": 0.007330894612272987
+      },
+      "inside_of_corner_fraction": {
+        "definition": "fraction of steps with sign(d) == sign(kappa); by |kappa| threshold, and over all steps",
+        "by_abs_curvature_threshold": {
+          "0.05": {
+            "steps": 186,
+            "fraction_inside": 0.8655913978494624
+          },
+          "0.10": {
+            "steps": 155,
+            "fraction_inside": 0.896774193548387
+          },
+          "0.20": {
+            "steps": 114,
+            "fraction_inside": 0.9122807017543859
+          }
+        },
+        "fraction_over_all_steps": 0.7293233082706767
+      },
+      "reverse_steps_reconstructed": 0,
+      "wall_steps_reconstructed_abs_d_ge_0.88": 0,
+      "out_steps_reconstructed_abs_d_gt_1.00": 0,
+      "implied_reward_v2": {
+        "note": "computed from the reconstructed path with the v2 weights; collision terms need the opponent pose and are set to 0 only for completed laps",
+        "terms": {
+          "progress": 458.77064613894925,
+          "wall": -0.0,
+          "out": -0.0,
+          "reverse": -0.0,
+          "lap": 25.0,
+          "collision": 0.0,
+          "caused": 0.0
+        },
+        "total": 483.77064613894925,
+        "progress_share_of_gross_positive": 0.9483226189940853
+      },
+      "checks": {
+        "distance_matches_csv": true,
+        "step_count_matches_lap_time": true,
+        "reverse_steps_match_csv": true,
+        "completed_lap_stays_inside_track_boundary": true
+      }
+    },
+    {
+      "svg": "artifacts/heldout_trajectory.svg",
+      "svg_title": "Complex circuit smoke trajectory: heldout",
+      "track": "heldout",
+      "policy": "traffic_ppo_seed_11",
+      "checkpoint": "artifacts/traffic_seed_11.zip (40,960 steps, reward v2)",
+      "evaluation_seed": 101,
+      "label": "PPO traffic, seed 11, held-out circuit",
+      "colour": "#7b2cbf",
+      "trace_points": 255,
+      "steps": 254,
+      "lap_length_m": 109.58645734246673,
+      "net_progress_m": 109.70356024234381,
+      "csv_distance_m": 109.70194886374823,
+      "csv_lap_time_s": 25.400000000000002,
+      "csv_completion": 1,
+      "csv_wall_contacts_rising_edge": 0,
+      "csv_reverse_steps": 0,
+      "abs_distance_error_m": 0.0016113785955838011,
+      "mean_progress_rate_m_per_s": 4.319037804816685,
+      "mean_cartesian_speed_m_per_s": 3.8510068707335186,
+      "median_cartesian_speed_m_per_s": 3.988101413215033,
+      "max_cartesian_speed_m_per_s": 6.022996041859097,
+      "max_progress_rate_m_per_s": 9.919642573420049,
+      "steps_progress_rate_above_max_speed": 176,
+      "steps_cartesian_speed_above_max_speed": 47,
+      "abs_lateral_offset": {
+        "mean_m": 0.41207161360354205,
+        "median_m": 0.43524420735252267,
+        "pstdev_m": 0.26561720295565683,
+        "max_m": 0.8603545958444084,
+        "fraction_steps_ge": {
+          "0.50": 0.4470588235294118,
+          "0.70": 0.14901960784313725,
+          "0.80": 0.043137254901960784,
+          "0.85": 0.00392156862745098,
+          "0.88": 0.0
+        },
+        "distance_of_max_below_wall_threshold_m": 0.019645404155591573
+      },
+      "inside_of_corner_fraction": {
+        "definition": "fraction of steps with sign(d) == sign(kappa); by |kappa| threshold, and over all steps",
+        "by_abs_curvature_threshold": {
+          "0.05": {
+            "steps": 179,
+            "fraction_inside": 0.8547486033519553
+          },
+          "0.10": {
+            "steps": 149,
+            "fraction_inside": 0.8859060402684564
+          },
+          "0.20": {
+            "steps": 108,
+            "fraction_inside": 0.9351851851851852
+          }
+        },
+        "fraction_over_all_steps": 0.7843137254901961
+      },
+      "reverse_steps_reconstructed": 0,
+      "wall_steps_reconstructed_abs_d_ge_0.88": 0,
+      "out_steps_reconstructed_abs_d_gt_1.00": 0,
+      "implied_reward_v2": {
+        "note": "computed from the reconstructed path with the v2 weights; collision terms need the opponent pose and are set to 0 only for completed laps",
+        "terms": {
+          "progress": 438.81424096937525,
+          "wall": -0.0,
+          "out": -0.0,
+          "reverse": -0.0,
+          "lap": 25.0,
+          "collision": 0.0,
+          "caused": 0.0
+        },
+        "total": 463.81424096937525,
+        "progress_share_of_gross_positive": 0.9460991108255973
+      },
+      "checks": {
+        "distance_matches_csv": true,
+        "step_count_matches_lap_time": true,
+        "reverse_steps_match_csv": true,
+        "completed_lap_stays_inside_track_boundary": true
+      }
+    }
+  ],
+  "verification": {
+    "all_distance_checks_passed": true,
+    "all_step_count_checks_passed": true,
+    "max_abs_distance_error_m": 0.0016113785955838011,
+    "tolerance_m": 0.05,
+    "failures": []
+  }
+}
