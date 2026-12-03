@@ -10,13 +10,13 @@ The observation is a 33-value float vector: 24 normalized LiDAR-like ranges, spe
 
 The action is `[steering_command, acceleration_command]`, with both values clipped to `[-1, 1]`.
 
-## Reward v1: retained flawed reward (loophole demonstration)
+## Reward v1: first attempt, retained as a loophole demonstration
 
 - Pays for absolute centreline progress.
 - Pays a lap bonus.
 - Applies weak track-limit and collision penalties.
 
-Known failure: moving forward and backward over the same section can collect positive proxy reward without completing a lap. The repository retains this flawed `v1` reward for a deterministic loophole demonstration (`python experiment.py exploit` calls `_reward()` directly with prescribed progress increments; it is not an environment rollout). No `v1`-trained checkpoint is kept; the committed policies were trained with `v2`.
+Known failure: moving forward and backward over the same section can collect positive proxy reward without completing a lap. This loophole was found deliberately. The repository retains this flawed `v1` reward for a deterministic loophole demonstration (`python experiment.py exploit` calls `_reward()` directly with prescribed progress increments; it is not an environment rollout). No `v1`-trained checkpoint is kept; the committed policies were trained with `v2`.
 
 ## Reward v2: training contract
 
