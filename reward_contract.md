@@ -10,13 +10,13 @@ The observation is a 33-value float vector: 24 normalized LiDAR-like ranges, spe
 
 The action is `[steering_command, acceleration_command]`, with both values clipped to `[-1, 1]`.
 
-## Reward v1: deliberately flawed smoke probe
+## Reward v1: retained flawed reward (loophole demonstration)
 
 - Pays for absolute centreline progress.
 - Pays a lap bonus.
 - Applies weak track-limit and collision penalties.
 
-Known failure: moving forward and backward over the same section can collect positive proxy reward without completing a lap.
+Known failure: moving forward and backward over the same section can collect positive proxy reward without completing a lap. The repository retains this flawed `v1` reward for a deterministic loophole demonstration (`python experiment.py exploit` calls `_reward()` directly with prescribed progress increments; it is not an environment rollout). No `v1`-trained checkpoint is kept; the committed policies were trained with `v2`.
 
 ## Reward v2: training contract
 
@@ -26,4 +26,4 @@ Known failure: moving forward and backward over the same section can collect pos
 
 ## Behavioural evaluation
 
-Do not use episode reward as the result. Report completion, lap time, wall contacts, track-limit violations, caused contacts, overtakes, and reverse steps. This project is a smoke experiment with fixed small budgets, not a performance claim.
+Do not use episode reward as the result. Report completion, lap time, wall contacts, track-limit violations, caused contacts, overtakes, and reverse steps. `wall_contacts` and `track_limit_violations` count entries into the corresponding region (rising edges of the wall and out-of-track flags), not physical collisions. This project is a smoke experiment with fixed small budgets, not a performance claim.
