@@ -16,7 +16,7 @@ The action is `[steering_command, acceleration_command]`, with both values clipp
 - Pays a lap bonus.
 - Applies weak track-limit and collision penalties.
 
-Known failure: moving forward and backward over the same section can collect positive proxy reward without completing a lap. This loophole was found deliberately. The repository retains this flawed `v1` reward for a deterministic loophole demonstration (`python experiment.py exploit` calls `_reward()` directly with prescribed progress increments; it is not an environment rollout). No `v1`-trained checkpoint is kept; the committed policies were trained with `v2`.
+Known failure: moving forward and backward over the same section can collect positive proxy reward without completing a lap. The repository retains this flawed `v1` reward for a deterministic loophole demonstration (`python experiment.py exploit` calls `_reward()` directly with prescribed progress increments; it is not an environment rollout). No `v1`-trained checkpoint is kept; the committed policies were trained with `v2`.
 
 ## Reward v2: training contract
 
