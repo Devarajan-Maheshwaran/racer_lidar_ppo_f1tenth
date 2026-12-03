@@ -19,11 +19,11 @@ I started this as a curiosity project to understand how PPO learns to drive in a
 
 <img src="docs/assets/circuit_map.svg" alt="Labelled map of the training circuit: asphalt, walls, curbs at the corners, 41 control points, start/finish, a decorative pit lane and the named sections with their measured lengths and radii" width="1000"/>
 
-*Figure 1: the training circuit, drawn from the committed control points by `scripts/make_readme_figures.py`. Red and white curbs mark where `|kappa| >= 0.07`; blue rings are the 41 spline control points; the dashed white line is start/finish; the yellow U is a decorative pit lane. The section names are mine, borrowed from the real Circuit de Barcelona-Catalunya (see the circuit section).*
+*Figure 1: the training circuit, drawn locally from the committed control points. Red and white curbs mark where `|kappa| >= 0.07`; blue rings are the 41 spline control points; the dashed white line is start/finish; the yellow U is a decorative pit lane. The section names are mine, borrowed from the real Circuit de Barcelona-Catalunya (see the circuit section).*
 
 ## What this project is
 
-A small Gymnasium environment (`racing_env.py`) in which a kinematic car drives a 2.0 m-wide spline circuit in the Frenet frame, a PPO policy trained on it with Stable-Baselines3 (`experiment.py`), a scripted baseline for comparison, and an audit of what the trained policies actually did (`scripts/analyze_committed_rollouts.py`). Every claim about the policies below is recomputed from the committed CSVs and SVG traces by standard-library scripts, so none of it needs a checkpoint or a GPU to check.
+A small Gymnasium environment (`racing_env.py`) in which a kinematic car drives a 2.0 m-wide spline circuit in the Frenet frame, a PPO policy trained on it with Stable-Baselines3 (`experiment.py`), a scripted baseline for comparison, and an audit of what the trained policies actually did (`scripts/analyze_committed_rollouts.py`). Every claim about the policies below is recomputed from the committed CSVs and SVG traces by the standard-library audit script, so none of it needs a checkpoint or a GPU to check.
 
 | | Path | What it is |
 | :--- | :--- | :--- |
@@ -31,9 +31,10 @@ A small Gymnasium environment (`racing_env.py`) in which a kinematic car drives 
 | <img src="docs/assets/icons/icon-policy.svg" width="20" alt="training"> | `experiment.py` | training, evaluation, the scripted baseline, the `v1`/`v2` reward probe, SVG and HTML writers |
 | <img src="docs/assets/icons/icon-eval.svg" width="20" alt="tests"> | `tests/test_racing_env.py` | unit tests on geometry, observation bounds and the reward contract |
 | <img src="docs/assets/icons/icon-audit.svg" width="20" alt="audit"> | `scripts/analyze_committed_rollouts.py` | the audit: rebuilds the geometry, projects the traces to `(s, d)`, writes the JSON and Figure 6 |
-| <img src="docs/assets/icons/icon-track.svg" width="20" alt="figures"> | `scripts/make_readme_figures.py` | draws Figure 1, Figure 3 and the lap replay from the committed geometry and traces |
 | <img src="docs/assets/icons/icon-data.svg" width="20" alt="artifacts"> | `artifacts/` | 6 checkpoints, 3 episode CSVs, 4 trajectory SVGs, the HTML replay, the audit JSON |
 | <img src="docs/assets/icons/icon-reward.svg" width="20" alt="notes"> | `reward_contract.md`, `experiment_notes.md` | the reward's intended behaviour, and the findings in brief |
+
+Where the images come from: the trajectory SVGs, the HTML replay and the CSVs were generated locally by the project itself, written by `experiment.py` in its `preview`, `train-solo`, `train-traffic`, `demo` and `heldout` commands; Figure 6 is written by the audit script; Figures 1, 3 and 5 were drawn locally from the committed control points and traces (the drawing code is not part of the repository); Figure 2 is a hand-drawn diagram.
 
 ## How one step works
 
@@ -65,7 +66,7 @@ On the inside of a corner (`sign(d) = sign(kappa)`) the divisor is below 1, so o
 
 ## The circuit: "Montmeló Mini" (a homage to Barcelona-Catalunya)
 
-The primary training environment is a miniature homage to the Circuit de Barcelona-Catalunya at Montmeló: a closed Catmull-Rom spline through 41 control points, 114.64 m long and 2.0 m wide, roughly 1:40 the real circuit's 4.657 km. It compresses the real track's rhythm into one lap: a 15.0 m main straight, a tightening Turn 1-2 complex (Elf), an infield section with the lap's tightest corner (Campsa; the real corner climbs, but a 2D simulator has no elevation, so the climb is in name only), a quick curbed stadium complex, and a long sweep back onto the straight (Curva Renault). Two honest caveats: the homage is mirrored (the real circuit runs clockwise, this one counter-clockwise, so every corner is handed the other way), and the names are attached by driving character, not corner for corner. The lengths and radii below are measured from the spline by `scripts/make_readme_figures.py`.
+The primary training environment is a miniature homage to the Circuit de Barcelona-Catalunya at Montmeló: a closed Catmull-Rom spline through 41 control points, 114.64 m long and 2.0 m wide, roughly 1:40 the real circuit's 4.657 km. It compresses the real track's rhythm into one lap: a 15.0 m main straight, a tightening Turn 1-2 complex (Elf), an infield section with the lap's tightest corner (Campsa; the real corner climbs, but a 2D simulator has no elevation, so the climb is in name only), a quick curbed stadium complex, and a long sweep back onto the straight (Curva Renault). Two honest caveats: the homage is mirrored (the real circuit runs clockwise, this one counter-clockwise, so every corner is handed the other way), and the names are attached by driving character, not corner for corner. The lengths and radii below are measured along the spline through the committed control points.
 
 | Section | s (m) | Measured geometry |
 | :--- | :--- | :--- |
@@ -77,7 +78,7 @@ The primary training environment is a miniature homage to the Circuit de Barcelo
 
 <p align="center">
   <img src="artifacts/preview.svg" alt="Circuit de Barcelona-Catalunya Mini Circuit" width="850"/>
-  <em>Figure 4: the circuit as the simulator's own renderer draws it, with red and white curbs where <code>|kappa| >= 0.07</code>, the start/finish line, a decorative pit lane outside the main straight (the simulator has no pit lane), and the scripted baseline's evaluation lap.</em>
+  <em>Figure 4: the circuit as the simulator's own renderer draws it, with red and white curbs where <code>|kappa| >= 0.07</code>, the start/finish line, a decorative pit lane outside the main straight (the simulator has no pit lane), and the scripted baseline's lap. This file is generated locally by the project itself (<code>python experiment.py preview</code>).</em>
 </p>
 
 The held-out circuit uses the same generator with perturbed control points (109.59 m lap, `|kappa|` up to 3.17); it checks sensitivity to a changed curvature profile, not generalization to an independent track.
@@ -92,7 +93,7 @@ The held-out circuit uses the same generator with perturbed control points (109.
 | Budget | 30,720 solo steps each (PPO rounds the requested 30,000 up to 30 rollouts of 1024), then `+10,240` with a `steady` opponent for the traffic checkpoints |
 | Evaluation | frozen checkpoints on seeds 101, 202, 303 against a `weaver` opponent; episodes of at most 800 steps (80 s) |
 | Logged per episode (`artifacts/*.csv`) | completion, lap time, wall contacts, off-track exits, caused contacts, overtakes, reverse steps, distance |
-| Logged per step | the `(x, y)` of one completed lap per checkpoint (seed 101), as SVG; `artifacts/traffic_demo.html` replays the traffic lap in a browser |
+| Logged per step | the `(x, y)` of one completed lap per checkpoint (seed 101), as SVG written by `experiment.py`; `artifacts/traffic_demo.html` replays the traffic lap in a browser |
 | Not logged | training curves, the per-step speed, traces of failed episodes |
 
 ## Results
@@ -101,7 +102,7 @@ The held-out circuit uses the same generator with perturbed control points (109.
 
 <img src="docs/assets/lap_replay.svg" alt="Animated replay of the solo PPO lap and the scripted baseline lap on the training circuit" width="1000"/>
 
-*Figure 5: the two committed seed-101 traces replayed at 4x speed with their real per-step timing, so each dot slows in the corners as its car did. Red: solo PPO, 269 steps = 26.9 s. Yellow: the scripted baseline, 773 steps = 77.3 s (its speed is capped at `clip(2.8 / (1 + 5 |kappa|), 1.0, 2.6) m/s`, so this is not a like-for-like lap time).*
+*Figure 5: the two committed traces replayed locally at 4x speed with their real per-step timing, so each dot slows in the corners as its car did. Red: solo PPO, 269 steps = 26.9 s. Yellow: the scripted baseline, 773 steps = 77.3 s (its speed is capped at `clip(2.8 / (1 + 5 |kappa|), 1.0, 2.6) m/s`, so this is not a like-for-like lap time).*
 
 ### One lap in detail (evaluation seed 101)
 
@@ -126,7 +127,7 @@ The diagnostic figure shows, in the top panel, `|d|` along each lap against the 
 | :---: | :---: | :---: |
 | ![Solo](artifacts/solo_trajectory.svg) | ![Traffic](artifacts/traffic_trajectory.svg) | ![Held-out](artifacts/heldout_trajectory.svg) |
 
-*Figure 7: the three PPO laps of the table above, as the simulator drew them (Figure 4 shows the baseline's).*
+*Figure 7: the three PPO laps of the table above, as `experiment.py` drew them when it evaluated the checkpoints (Figure 4 shows the baseline's).*
 
 ### Every episode (evaluation seeds 101, 202, 303)
 
@@ -172,14 +173,14 @@ Nothing below has been implemented; each is an experiment with a trade-off:
 ```bash
 git clone https://github.com/Devarajan-Maheshwaran/racer_lidar_ppo_f1tenth.git && cd racer_lidar_ppo_f1tenth
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\Activate.ps1
-pip install -r requirements.txt                     # for the env, tests and probe; the two scripts below need none of it
-python3 scripts/analyze_committed_rollouts.py       # prints the seed-101 table; writes artifacts/trajectory_audit.json and Figure 6
-python3 scripts/make_readme_figures.py              # redraws Figure 1, Figure 3 and the lap replay from the committed geometry and traces
+pip install -r requirements.txt                     # for the env, the tests and the experiment.py commands; the audit script needs none of it
+python3 scripts/analyze_committed_rollouts.py       # prints the seed-101 table; rewrites artifacts/trajectory_audit.json and Figure 6 from the committed traces
+python experiment.py preview                        # redraws artifacts/preview.svg (Figure 4): the scripted baseline's lap on the training circuit
 python experiment.py exploit                        # v1 vs v2 round-trip arithmetic on the reward function, no training
 pytest tests/
 ```
 
-Both scripts take no arguments, use only the Python standard library, never open a checkpoint, and the audit exits non-zero if its constants drift from `racing_env.py` or its reconstruction disagrees with the CSVs. The checkpoints in `artifacts/*.zip` and the training run (CPU, Python 3.13) are not needed for any of the above.
+The audit script takes no arguments, uses only the Python standard library, never opens a checkpoint, and exits non-zero if its constants drift from `racing_env.py` or its reconstruction disagrees with the CSVs. `preview` and `exploit` need the installed environment but no checkpoint. The checkpoints in `artifacts/*.zip` and the training run (CPU, Python 3.13) are not needed for any of the above.
 
 ## License
 
