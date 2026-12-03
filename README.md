@@ -16,7 +16,7 @@ A curiosity project about how PPO learns to drive a small simulator, and how rew
 
 <img src="docs/assets/circuit_map.svg" alt="Labelled map of the training circuit: asphalt, walls, curbs at the corners, 41 control points, start/finish, a decorative pit lane and the named sections with their measured lengths and radii" width="1000"/>
 
-*Figure 1: the training circuit, drawn locally from the committed control points. Curbs where `|kappa| >= 0.07`; 41 spline control points; start/finish; a decorative pit lane (the simulator has none).*
+*Figure 1: the training circuit, drawn locally from the committed control points. Curbs where $\lvert\kappa\rvert \ge 0.07$; 41 spline control points; start/finish; a decorative pit lane (the simulator has none).*
 
 ## What this project is
 
@@ -25,7 +25,7 @@ A curiosity project about how PPO learns to drive a small simulator, and how rew
 | <img src="docs/assets/icons/icon-env.svg" width="20" alt="environment"> | `racing_env.py` | Gymnasium environment: track spline, Frenet integrator, LiDAR, opponent, reward `v1`/`v2` |
 | <img src="docs/assets/icons/icon-policy.svg" width="20" alt="training"> | `experiment.py` | PPO training, evaluation, scripted baseline, `v1`/`v2` reward probe, SVG/HTML writers |
 | <img src="docs/assets/icons/icon-eval.svg" width="20" alt="tests"> | `tests/test_racing_env.py` | geometry, observation bounds, reward contract |
-| <img src="docs/assets/icons/icon-audit.svg" width="20" alt="audit"> | `scripts/analyze_committed_rollouts.py` | the audit: rebuilds the geometry, projects the traces to `(s, d)`, writes the JSON and Figure 6 |
+| <img src="docs/assets/icons/icon-audit.svg" width="20" alt="audit"> | `scripts/analyze_committed_rollouts.py` | the audit: rebuilds the geometry, projects the traces to $(s, d)$, writes the JSON and Figure 6 |
 | <img src="docs/assets/icons/icon-data.svg" width="20" alt="artifacts"> | `artifacts/` | 6 checkpoints, 3 episode CSVs, 4 trajectory SVGs, HTML replay, audit JSON |
 | <img src="docs/assets/icons/icon-reward.svg" width="20" alt="notes"> | `reward_contract.md`, `experiment_notes.md` | the reward's intended behaviour; findings in brief |
 
@@ -39,27 +39,33 @@ Images: `experiment.py` writes the trajectory SVGs, the HTML replay and the CSVs
 
 *Figure 2: the environment loop (blue), reward and PPO training (red, yellow), and the offline audit (bottom band).*
 
-- **Observation** (33 floats in `[-1, 1]`): 24 LiDAR rays over 270 degrees (`8.0 m`, exact ray-segment hits on both walls), speed, steering, heading error, lateral offset, curvature at `s`, `s + 4 m`, `s + 8 m` (clipped at `0.35`), and with traffic the opponent gap and relative speed. No previous action.
-- **Action** (`[-1, 1]^2`): steering, low-pass filtered (`0.7` old + `0.3` new) and scaled to `0.45 rad`; acceleration `2.5 m/s^2`, speed clamped to `[-0.8, 4.0] m/s`.
-- **Integration:** kinematic bicycle in the Frenet frame, forward Euler, `dt = 0.1 s`, wheelbase `L = 0.33 m`. No tire model.
-- **Reward `v2`:** `+4.0 * ds` per step and `+25.0` per lap (terminates); `-1.5` per step at `|d| >= 0.88 m`; `-20.0` and termination at `|d| > 1.0 m`; `-2.0` per reverse step; with traffic `-25.0` (terminate) for a collision within `0.42 m`, `-10.0` more if the ego was over `0.2 m/s` faster. No speed or survival term; episodes truncate at 800 steps.
-- **Learning:** PPO, Tanh `[64, 64]` MLP, CPU. Every committed policy was trained with `v2`; `v1`, the first reward design, is kept because its loophole is instructive (Finding 1).
+- **Observation** (33 floats in $[-1, 1]$): 24 LiDAR rays over 270 degrees ($8.0\ \mathrm{m}$, exact ray-segment hits on both walls), speed $v$, steering, heading error $\theta_e$, lateral offset $d$, curvature at $s$, $s + 4\ \mathrm{m}$ and $s + 8\ \mathrm{m}$ (clipped at $0.35$), and with traffic the opponent gap and relative speed. No previous action.
+- **Action** ($[-1, 1]^2$): steering, low-pass filtered ($0.7$ old + $0.3$ new) and scaled to $0.45\ \mathrm{rad}$; acceleration $2.5\ \mathrm{m/s^2}$, speed clamped to $[-0.8, 4.0]\ \mathrm{m/s}$.
+- **Integration:** kinematic bicycle in the Frenet frame, forward Euler, $\Delta t = 0.1\ \mathrm{s}$, wheelbase $L = 0.33\ \mathrm{m}$. No tire model.
+- **Learning:** PPO, Tanh $[64, 64]$ MLP, CPU. Every committed policy was trained with `v2`; `v1`, the first reward design, is kept because its loophole is instructive (Finding 1).
+- **Reward `v2`:** the per-step expression below, with $d$ in metres. The lap, off-track and collision terms terminate the episode; the collision and caused terms apply only with traffic (collision within $0.42\ \mathrm{m}$; caused = collision while the ego is more than $0.2\ \mathrm{m/s}$ faster). No speed or survival term; episodes truncate at 800 steps.
+
+$$
+r_t = 4\,\Delta s_t + 25\,\mathbf{1}[\text{lap}] - 1.5\,\mathbf{1}[\lvert d\rvert \ge 0.88] - 20\,\mathbf{1}[\lvert d\rvert > 1.0] - 2\,\mathbf{1}[\Delta s_t < 0] - 25\,\mathbf{1}[\text{collision}] - 10\,\mathbf{1}[\text{caused}]
+$$
 
 ### The Frenet frame
 
 <img src="docs/assets/frenet_frame.svg" alt="Frenet frame illustration: one corner to scale with the car 0.87 m inside, the tangent, normal, heading error, the 0.88 m and 1.0 m lines, and a chart of the progress multiplier 1 / max(0.5, 1 - kappa d) against kappa times d" width="1000"/>
 
-*Figure 3: one corner to scale with the car `0.87 m` inside, and the progress multiplier `1 / max(0.5, 1 - kappa * d)` (dashed: without the floor).*
+*Figure 3: one corner to scale with the car at $d = 0.87\ \mathrm{m}$ inside, and the progress multiplier $1 / \max(0.5,\ 1 - \kappa d)$ (dashed: without the floor).*
 
-State `(s, d, theta_e)`: arc length, signed lateral offset (positive toward the left normal) and heading error against the tangent.
+State $(s, d, \theta_e)$: arc length, signed lateral offset (positive toward the left normal) and heading error against the tangent; $\delta$ is the steering angle.
 
-```
-ds/dt       = v * cos(theta_e) / max(0.5, 1 - kappa(s) * d)
-dd/dt       = v * sin(theta_e)
-dtheta_e/dt = v * tan(delta) / L - kappa(s) * ds/dt
-```
+$$
+\begin{aligned}
+\dot{s} &= \frac{v\cos\theta_e}{\max(0.5,\ 1 - \kappa(s)\,d)}\\
+\dot{d} &= v\sin\theta_e\\
+\dot{\theta}_e &= \frac{v\tan\delta}{L} - \kappa(s)\,\dot{s}
+\end{aligned}
+$$
 
-On the inside of a corner (`sign(d) = sign(kappa)`) the divisor is below 1, so a metre driven earns more than a metre of centerline: `1.41` at `d = 0.87 m` in an `R = 3 m` corner, up to 2 once `kappa * d >= 0.5`. That is honest geometry (the inside line is shorter). The same divisor is also where the frame breaks down: at `1 - kappa * d = 0` the Frenet coordinate mapping becomes locally singular. Tight curvature relative to track width also produces invalid offset-wall geometry on this circuit. These are related geometry limitations, but the 30-of-738 sample count (`|kappa| > 1 / half_width`) is a curvature-width check, not a count of wall intersections. Both come back under limitations.
+On the inside of a corner ($\operatorname{sign} d = \operatorname{sign}\kappa$) the divisor is below 1, so a metre driven earns more than a metre of centerline: $1 / (1 - 0.87 / 3.0) \approx 1.41$ at $d = 0.87\ \mathrm{m}$ in an $R = 3\ \mathrm{m}$ corner, up to 2 once $\kappa d \ge 0.5$. That is honest geometry (the inside line is shorter). The same divisor is also where the frame breaks down: at $1 - \kappa d = 0$ the Frenet coordinate mapping becomes locally singular. Tight curvature relative to track width also produces invalid offset-wall geometry on this circuit. These are related geometry limitations, but the 30-of-738 sample count ($\lvert\kappa\rvert > 1 / \text{half-width}$) is a curvature-width check, not a count of wall intersections. Both come back under limitations.
 
 ## The circuit: "Montmeló Mini"
 
@@ -69,26 +75,25 @@ A closed Catmull-Rom spline through 41 control points, 114.64 m long and 2.0 m w
 | :--- | :--- | :--- |
 | Main straight | 0-16 | 15.0 m; permits higher speeds under both controllers' configured limits |
 | Turns 1-2, "Elf" | 16-52 | left 25 m tightening from R 2.6 m to 0.7 m, then right 10 m at R 0.9 m |
-| "Campsa" infield | 52-69 | kinked straight, then a left hairpin of R 0.33 m (`\|kappa\|` = 3.05); the inner-offset geometry is invalid here (see limitations) |
+| "Campsa" infield | 52-69 | kinked straight, then a left hairpin of R 0.33 m ($\lvert\kappa\rvert = 3.05$); the inner-offset geometry is invalid here (see limitations) |
 | Stadium complex | 69-90 | right 12 m (R 1.3 to 0.8 m), left 6 m (R 0.8 m), right 3 m (R 0.4 m), all curbed |
 | "Curva Renault" sweep | 90-114 | left 23 m (R 0.7 to 2.7 m) back onto the straight |
 
-<p align="center">
-  <img src="artifacts/preview.svg" alt="Circuit de Barcelona-Catalunya Mini Circuit" width="850"/>
-  <em>Figure 4: the circuit as <code>python experiment.py preview</code> renders it: curbs where <code>|kappa| >= 0.07</code>, start/finish, a decorative pit lane, and the scripted baseline's lap.</em>
-</p>
+<img src="artifacts/preview.svg" alt="Circuit de Barcelona-Catalunya Mini Circuit" width="850"/>
 
-The held-out circuit perturbs the control points deterministically (109.59 m, `|kappa|` up to 3.17); it tests sensitivity to a changed curvature profile, not generalization to an independent track.
+*Figure 4: the circuit as `python experiment.py preview` renders it: curbs where $\lvert\kappa\rvert \ge 0.07$, start/finish, a decorative pit lane, and the scripted baseline's lap.*
+
+The held-out circuit perturbs the control points deterministically (109.59 m, $\lvert\kappa\rvert$ up to 3.17); it tests sensitivity to a changed curvature profile, not generalization to an independent track.
 
 ## Training and evaluation
 
 | | |
 | :--- | :--- |
-| Algorithm | PPO (Stable-Baselines3 2.9.2), `MlpPolicy`, Tanh `[64, 64]`, CPU |
-| Hyperparameters | learning rate `3e-4`, `n_steps` 1024, batch 64, 10 epochs, `gamma` 0.99, GAE 0.95, clip 0.2 |
-| Training | seeds 11, 22, 33; 30,720 solo steps each (30 rollouts of 1024), then `+10,240` with a `steady` opponent for the traffic checkpoints |
+| Algorithm | PPO (Stable-Baselines3 2.9.2), `MlpPolicy`, Tanh $[64, 64]$, CPU |
+| Hyperparameters | learning rate $3\times 10^{-4}$, `n_steps` 1024, batch 64, 10 epochs, $\gamma$ 0.99, GAE 0.95, clip 0.2 |
+| Training | seeds 11, 22, 33; 30,720 solo steps each (30 rollouts of 1024), then $+10{,}240$ with a `steady` opponent for the traffic checkpoints |
 | Evaluation | frozen checkpoints on seeds 101, 202, 303 against a `weaver` opponent; at most 800 steps (80 s) per episode |
-| Logged | per episode (CSV): completion, lap time, wall contacts, off-track exits, caused contacts, overtakes, reverse steps, distance. Per step: the `(x, y)` of one completed lap per checkpoint (seed 101) as SVG, plus `artifacts/traffic_demo.html`. Not logged: training curves, per-step speed, failed episodes |
+| Logged | per episode (CSV): completion, lap time, wall contacts, off-track exits, caused contacts, overtakes, reverse steps, distance. Per step: the $(x, y)$ of one completed lap per checkpoint (seed 101) as SVG, plus `artifacts/traffic_demo.html`. Not logged: training curves, per-step speed, failed episodes |
 
 ## Results
 
@@ -96,24 +101,35 @@ The held-out circuit perturbs the control points deterministically (109.59 m, `|
 
 <img src="docs/assets/lap_replay.svg" alt="Animated replay of the solo PPO lap and the scripted baseline lap on the training circuit" width="1000"/>
 
-*Figure 5: the two committed traces at 4x, one keyframe per 0.1 s step. Red: solo PPO, 269 steps = 26.9 s. Yellow: scripted baseline, 773 steps = 77.3 s (its speed target is capped at `clip(2.8 / (1 + 5 |kappa|), 1.0, 2.6) m/s`, so not a like-for-like lap time).*
+*Figure 5: the two committed traces at 4x, one keyframe per 0.1 s step. Red: solo PPO, 269 steps = 26.9 s. Yellow: scripted baseline, 773 steps = 77.3 s (its speed target is capped at 2.6 m/s, so not a like-for-like lap time).*
 
 ### One lap in detail (evaluation seed 101)
 
-`scripts/analyze_committed_rollouts.py` rebuilds the centerline, projects every trace point to `(s, d)` and matches the CSV `distance` column to within 0.002 m on all four laps.
+`scripts/analyze_committed_rollouts.py` rebuilds the centerline, projects every trace point to $(s, d)$ and matches the CSV `distance` column to within 0.002 m on all four laps.
 
-| Policy | Condition | Steps | Mean speed (m/s) | Mean progress `ds/dt` (m/s) | Peak `|d|` (m) | Inside-corner share |
+| Policy | Condition | Steps | Mean speed (m/s) | Mean progress $\dot{s}$ (m/s) | Peak $\lvert d\rvert$ (m) | Inside-corner share |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | `pure_pursuit` (scripted baseline) | solo | 773 | 1.49 | 1.48 | 0.886 | 61.5% |
 | PPO (`v2`, seed 11) | solo | 269 | 3.89 | 4.27 | 0.875 | 85.9% |
 | PPO (`v2`, seed 11) | traffic, weaver | 265 | 3.87 | 4.33 | 0.873 | 86.6% |
 | PPO (`v2`, seed 11) | held-out curvature | 254 | 3.85 | 4.32 | 0.860 | 85.5% |
 
-Mean speed is reconstructed as `|dP| / dt` from consecutive trace points because the environment's speed is not logged (medians 1.32, 4.00, 3.99, 3.99 m/s); inside-corner share is the fraction of steps with `sign(d) = sign(kappa)` among steps with `|kappa| >= 0.05`. The baseline, named `pure_pursuit` in the code and CSVs, steers by curvature feed-forward `atan(L * kappa)` 1.2 m ahead plus heading and offset feedback (not the usual Pure Pursuit look-ahead construction), with the speed target above, so its lap time is not a like-for-like reference. Unrounded values: `artifacts/trajectory_audit.json`.
+Mean speed is reconstructed as $\lvert\Delta P\rvert / \Delta t$ from consecutive trace points because the environment's speed is not logged (medians 1.32, 4.00, 3.99, 3.99 m/s); inside-corner share is the fraction of steps with $\operatorname{sign} d = \operatorname{sign}\kappa$ among steps with $\lvert\kappa\rvert \ge 0.05$. Unrounded values: `artifacts/trajectory_audit.json`.
+
+The baseline, named `pure_pursuit` in the code and CSVs, is not the usual Pure Pursuit look-ahead construction but curvature feed-forward with heading and offset feedback and a curvature-dependent speed target, so its lap time is not a like-for-like reference:
+
+$$
+\begin{aligned}
+\delta_{\mathrm{ff}} &= \arctan\!\big(L\,\kappa(s + 1.2\ \mathrm{m})\big)\\
+u_{\mathrm{steer}} &= \operatorname{clip}\!\big((\delta_{\mathrm{ff}} - 1.4\,\theta_e - 0.8\,d)\,/\,0.45\ \mathrm{rad},\ -1,\ 1\big)\\
+v_{\mathrm{target}} &= \operatorname{clip}\!\big(2.8\,/\,(1 + 5\lvert\kappa\rvert),\ 1.0,\ 2.6\big)\ \mathrm{m/s}\\
+u_{\mathrm{acc}} &= \operatorname{clip}\!\big((v_{\mathrm{target}} - v)\,/\,1.5,\ -1,\ 1\big)
+\end{aligned}
+$$
 
 <img src="docs/assets/frenet_boundary_surfing.svg" alt="Diagnostic figure: lateral offset along the lap against the 0.88 m trigger and 1.0 m boundary, and centerline progress rate against the 4.0 m/s cap" width="1000"/>
 
-*Figure 6: `|d|` against the 0.88 m trigger and the 1.0 m boundary (top), and `ds/dt` against the 4.0 m/s cap with the reconstructed speed (bottom), along the four audited laps. The trajectory images are the selected completed laps only; none shows a failure or the `v1` reversing loophole (Finding 1).*
+*Figure 6: $\lvert d\rvert$ against the 0.88 m trigger and the 1.0 m boundary (top), and $\dot{s}$ against the 4.0 m/s cap with the reconstructed speed (bottom), along the four audited laps. The trajectory images are the selected completed laps only; none shows a failure or the `v1` reversing loophole (Finding 1).*
 
 | Solo PPO lap, 26.9 s | Traffic PPO lap, 26.5 s | Held-out PPO lap, 25.4 s |
 | :---: | :---: | :---: |
@@ -139,22 +155,22 @@ Wall contacts and off-track exits count entries into the two regions, not physic
 
 Three findings, at three levels of evidence.
 
-**1. `v1`, the first reward, had a displacement loophole (demonstrated on the reward function).** `v1` pays `4.0 * abs(ds)`, so reversing over driven track earns as much as new track. I checked whether the reward could be increased without completing a lap and confirmed the forward-reverse loophole with a deterministic probe. `python experiment.py exploit` calls the reward function directly with ten prescribed `+0.1 / -0.1 m` progress pairs: `v1` returns `+8.000`, `v2` returns `-20.000`. That is not an environment rollout and no `v1` checkpoint is kept, so it is not shown as a learned exploit; `v1` stays in the code as a demonstration, and every committed policy was trained with `v2`.
+**1. `v1`, the first reward, had a displacement loophole (demonstrated on the reward function).** `v1` pays $4\,\lvert\Delta s\rvert$ per step, so reversing over driven track earns as much as new track. I checked whether the reward could be increased without completing a lap and confirmed the forward-reverse loophole with a deterministic probe. `python experiment.py exploit` calls the reward function directly with ten prescribed $+0.1 / -0.1\ \mathrm{m}$ progress pairs: `v1` returns `+8.000`, `v2` returns `-20.000`. That is not an environment rollout and no `v1` checkpoint is kept, so it is not shown as a learned exploit; `v1` stays in the code as a demonstration, and every committed policy was trained with `v2`.
 
-**2. The `v2` policies prefer the inside of corners (observed).** Inside for 85.5-86.6% of corner steps against 61.5% for the baseline, with `ds/dt` above 4.0 m/s on 64-69% of steps. The latter is not a speed-cap violation: `v * cos(theta_e) / (1 - kappa * d)` exceeds the speed on the inside because that line is shorter (Figure 3). A shorter line is also a faster lap, so this is consistent with the progress objective. The missing tire model allows aggressive cornering without a tire-force or lateral-acceleration constraint.
+**2. The `v2` policies prefer the inside of corners (observed).** Inside for 85.5-86.6% of corner steps against 61.5% for the baseline, with $\dot{s}$ above 4.0 m/s on 64-69% of steps. The latter is not a speed-cap violation: $\dot{s} = v\cos\theta_e / (1 - \kappa d)$ exceeds the speed on the inside because that line is shorter (Figure 3). A shorter line is also a faster lap, so this is consistent with the progress objective. The missing tire model allows aggressive cornering without a tire-force or lateral-acceleration constraint.
 
-**3. The `v2` policies run just inside the wall-penalty threshold (observed).** Peak `|d|` in the three audited laps is 0.875, 0.873 and 0.860 m, within 5.2, 7.3 and 19.6 mm of the 0.88 m trigger, with no wall contact recorded; the baseline crosses it (0.886 m). A per-step penalty above 0.88 m and none below it would produce exactly this; I did not move the threshold and retrain, so it is consistency with the reward structure, not causal proof.
+**3. The `v2` policies run just inside the wall-penalty threshold (observed).** Peak $\lvert d\rvert$ in the three audited laps is 0.875, 0.873 and 0.860 m, within 5.2, 7.3 and 19.6 mm of the 0.88 m trigger, with no wall contact recorded; the baseline crosses it (0.886 m). A per-step penalty above 0.88 m and none below it would produce exactly this; I did not move the threshold and retrain, so it is consistency with the reward structure, not causal proof.
 
 ## Limitations and next steps
 
-No tire forces (so no lateral-acceleration limit), no sensor noise on the ideal rays, one scripted opponent, curvature inputs clipped at `0.35` against a track maximum of 3.05, and invalid inner-wall geometry: 30 of 738 samples (4.1%) have `|kappa| > 1 / half_width`, a curvature-width check on which the inner offset curve is locally invalid, while the audit's wall-polygon test separately finds 1 inner-wall and 3 outer-wall self-intersections on the training circuit (the unit test checks the centerline only). Only the four seed-101 laps were traced, so there are no training curves or traces of the failed episodes. For scale: holding 4.0 m/s on the centerline needs `v^2 |kappa|` of 5.6 m/s^2 where `|kappa| = 0.35` (38.8% of the track), 16 m/s^2 where `|kappa| = 1` and 49 m/s^2 at the maximum, against `mu * g` of roughly 8-11 m/s^2 for `mu` of 0.8-1.1. That is a centerline calculation at the cap, not a measurement of the policies, and the reason I make no claim about real hardware.
+No tire forces (so no lateral-acceleration limit), no sensor noise on the ideal rays, one scripted opponent, curvature inputs clipped at $0.35$ against a track maximum of 3.05, and invalid inner-wall geometry: 30 of 738 samples (4.1%) have $\lvert\kappa\rvert > 1 / \text{half-width}$, a curvature-width check on which the inner offset curve is locally invalid, while the audit's wall-polygon test separately finds 1 inner-wall and 3 outer-wall self-intersections on the training circuit (the unit test checks the centerline only). Only the four seed-101 laps were traced, so there are no training curves or traces of the failed episodes. For scale: holding 4.0 m/s on the centerline needs $v^2\lvert\kappa\rvert$ of $5.6\ \mathrm{m/s^2}$ where $\lvert\kappa\rvert = 0.35$ (38.8% of the track), $16\ \mathrm{m/s^2}$ where $\lvert\kappa\rvert = 1$ and $49\ \mathrm{m/s^2}$ at the maximum, against $\mu g$ of roughly $8$-$11\ \mathrm{m/s^2}$ for $\mu$ of 0.8-1.1. That is a centerline calculation at the cap, not a measurement of the policies, and the reason I make no claim about real hardware.
 
 Nothing below is implemented; each is an experiment with a trade-off:
 
-- Progress alternatives to `ds`: clamp `1 / (1 - kappa * d)` at 1 (removes the inside-line bonus but changes the integrated motion, since `s` and `theta_e` share the term); reward Euclidean travel `|dP|` (pays for any movement, including wiggling and reversing); reward `v * cos(theta_e) * dt` (avoids both, but a lap's reward then depends on the line driven).
-- Compare a smooth proximity penalty (for example `c * max(0, |d| - d_safe)^2`) with the current step penalty at 0.88 m, then measure whether it changes clearance, completion and lap time.
-- A friction-circle bound `v^2 |kappa_path| <= mu * g`, or a simple tire model.
-- Generate circuits with `|kappa| < 1 / half_width`, and test both walls for self-intersection.
+- Progress alternatives to $\Delta s$: clamp $1 / (1 - \kappa d)$ at 1 (removes the inside-line bonus but changes the integrated motion, since $s$ and $\theta_e$ share the term); reward Euclidean travel $\lvert\Delta P\rvert$ (pays for any movement, including wiggling and reversing); reward $v\cos\theta_e\,\Delta t$ (avoids both, but a lap's reward then depends on the line driven).
+- Compare a smooth proximity penalty (for example $c\,\max(0, \lvert d\rvert - d_{\mathrm{safe}})^2$) with the current step penalty at 0.88 m, then measure whether it changes clearance, completion and lap time.
+- A friction-circle bound $v^2\lvert\kappa_{\mathrm{path}}\rvert \le \mu g$, or a simple tire model.
+- Generate circuits with $\lvert\kappa\rvert < 1 / \text{half-width}$, and test both walls for self-intersection.
 - Per-step logging for every episode, including failures.
 - A safety filter or monitor outside the reward sum.
 
