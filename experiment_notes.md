@@ -2,7 +2,7 @@
 
 ## Reward `v1` loophole (the first reward; demonstrated on the reward function)
 
-`python experiment.py exploit` calls `_reward()` directly with ten prescribed `+0.1 / -0.1 m` progress pairs: `v1` (absolute progress) returns `+8.000`, `v2` returns `-20.000`. This is a deterministic demonstration on the reward function, not an environment rollout, and no `v1`-trained checkpoint is kept. The loophole was found deliberately; the repository retains the flawed `v1` reward for this demonstration; every committed policy was trained with `reward_profile="v2"`. Evaluation does not report episode reward as the result.
+`python experiment.py exploit` calls `_reward()` directly with ten prescribed `+0.1 / -0.1 m` progress pairs: `v1` (absolute progress) returns `+8.000`, `v2` returns `-20.000`. This is a deterministic demonstration on the reward function, not an environment rollout, and no `v1`-trained checkpoint is kept. The repository retains the flawed `v1` reward for this demonstration; every committed policy was trained with `reward_profile="v2"`. Evaluation does not report episode reward as the result.
 
 ## Inside-line behavior under `v2` (observed)
 
