@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="548" viewBox="0 0 1180 548">
+<title>Frenet frame illustration: centreline, lateral offset, heading error, boundaries, and the progress multiplier with its 0.5 floor</title>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#8ecae6"/></marker><marker id="arr-y" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#f4d35e"/></marker><marker id="arr-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#f7f7f2"/></marker></defs>
+<rect width="100%" height="100%" fill="#0b3d25"/>
+<text x="40.0" y="32.0" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" fill="#f7f7f2" font-weight="bold">The Frenet frame: why the inside line earns more centreline progress per metre driven</text>
+<text x="40.0" y="52.0" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#8ecae6" font-style="italic">left: one corner drawn to scale (centreline radius 3.0 m, kappa = 0.33 m^-1, half-width 1.0 m, car at d = 0.87 m) - right: the progress multiplier 1 / max(0.5, 1 - kappa d) against kappa * d</text>
+<path d="M 524.9 357.5 A 225.0 225.0 0 0 0 135.1 357.5" fill="none" stroke="#3f464d" stroke-width="150.0"/>
+<path d="M 589.8 320.0 A 300.0 300.0 0 0 0 70.2 320.0" fill="none" stroke="#d8dee9" stroke-width="3"/>
+<path d="M 459.9 395.0 A 150.0 150.0 0 0 0 200.1 395.0" fill="none" stroke="#d8dee9" stroke-width="3"/>
+<path d="M 524.9 357.5 A 225.0 225.0 0 0 0 135.1 357.5" fill="none" stroke="#f7f7f2" stroke-width="1.6" stroke-dasharray="8 6"/>
+<path d="M 467.7 390.5 A 159.0 159.0 0 0 0 192.3 390.5" fill="none" stroke="#ff5a5f" stroke-width="1.6" stroke-dasharray="5 5"/>
+<rect x="317.6" y="302.8" width="24.75" height="15" rx="3" fill="#f4d35e" stroke="#0b3d25" stroke-width="1.5" transform="rotate(168 330.0 310.2)"/>
+<text x="344.0" y="302.2" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" fill="#f4d35e">ego car, 0.33 m long</text>
+<line x1="360.0" y1="310.2" x2="278.0" y2="310.2" stroke="#f7f7f2" stroke-width="1.6" marker-end="url(#arr-w)"/>
+<text x="254.0" y="302.2" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" fill="#f7f7f2">T (travel)</text>
+<line x1="330.0" y1="322.2" x2="330.0" y2="370.2" stroke="#8ecae6" stroke-width="1.6" marker-end="url(#arr)"/>
+<text x="338.0" y="366.2" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" fill="#8ecae6">N (left normal, +d toward the inside)</text>
+<line x1="330.0" y1="310.2" x2="269.4" y2="323.1" stroke="#f4d35e" stroke-width="1.6" marker-end="url(#arr-y)"/>
+<path d="M 290.0 310.2 A 40 40 0 0 0 290.9 318.6" fill="none" stroke="#f4d35e" stroke-width="1.3"/>
+<text x="238.0" y="346.2" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#f4d35e" font-style="italic">theta_e</text>
+<line x1="330.0" y1="249.0" x2="330.0" y2="300.2" stroke="#f7f7f2" stroke-width="1.3" marker-start="url(#arr-w)" marker-end="url(#arr-w)"/>
+<text x="338.0" y="281.0" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" fill="#f7f7f2" font-weight="bold">d = 0.87 m</text>
+<text x="330.0" y="150.0" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#d8dee9">outer wall, d = -1.0 m (the outside line is longer)</text>
+<text x="430.0" y="440.0" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#b8c4c9" font-style="italic">inside of the corner</text>
+<text x="595.8" y="324.0" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" fill="#d8dee9">outer wall</text>
+<text x="465.9" y="399.0" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" fill="#d8dee9">inner wall, d = 1.0 m</text>
+<text x="473.7" y="376.5" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" fill="#ff5a5f">penalty trigger d = 0.88</text>
+<text x="129.1" y="351.5" text-anchor="end" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" fill="#f7f7f2">centreline, R = 3.0 m</text>
+<line x1="494.8" y1="316.6" x2="483.4" y2="305.2" stroke="#f4d35e" stroke-width="2.2" marker-end="url(#arr-y)"/>
+<text x="499.1" y="332.9" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" fill="#f4d35e" font-style="italic">travel</text>
+<circle cx="330.0" cy="470.0" r="3" fill="#f7f7f2"/>
+<text x="338.0" y="474.0" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" fill="#b8c4c9">centre of curvature</text>
+<text x="40.0" y="418.0" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#f7f7f2">Over the same rotation angle:</text>
+<text x="40.0" y="433.0" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#f7f7f2">centreline 3.0 m x 2.09 rad = 6.28 m</text>
+<text x="40.0" y="448.0" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#f7f7f2">car at d = 0.87 m: 2.13 x 2.09 = 4.46 m (-29%)</text>
+<text x="40.0" y="463.0" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#f7f7f2" font-weight="bold">so 1 m driven earns 1.41 m of centreline:</text>
+<text x="40.0" y="478.0" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#8ecae6">ds/dt = v cos(theta_e) / (1 - kappa d)</text>
+<text x="40.0" y="493.0" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#8ecae6">     = v cos(theta_e) / (1 - 0.33 x 0.87) = 1.41 v cos(theta_e)</text>
+<rect x="827.5" y="110.0" width="302.5" height="330.0" fill="#f4d35e" opacity="0.07"/>
+<line x1="690.0" y1="440.0" x2="1130.0" y2="440.0" stroke="#2f6b52" stroke-width="1.2"/>
+<line x1="690.0" y1="110.0" x2="690.0" y2="440.0" stroke="#2f6b52" stroke-width="1.2"/>
+<line x1="690.0" y1="440.0" x2="690.0" y2="445.0" stroke="#2f6b52" stroke-width="1.2"/>
+<text x="690.0" y="458.0" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" fill="#b8c4c9">0.0</text>
+<line x1="827.5" y1="440.0" x2="827.5" y2="445.0" stroke="#2f6b52" stroke-width="1.2"/>
+<text x="827.5" y="458.0" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" fill="#b8c4c9">0.5</text>
+<line x1="965.0" y1="440.0" x2="965.0" y2="445.0" stroke="#2f6b52" stroke-width="1.2"/>
+<text x="965.0" y="458.0" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" fill="#b8c4c9">1.0</text>
+<line x1="1102.5" y1="440.0" x2="1102.5" y2="445.0" stroke="#2f6b52" stroke-width="1.2"/>
+<text x="1102.5" y="458.0" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" fill="#b8c4c9">1.5</text>
+<line x1="685.0" y1="392.9" x2="690.0" y2="392.9" stroke="#2f6b52" stroke-width="1.2"/>
+<text x="682.0" y="396.9" text-anchor="end" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" fill="#b8c4c9">1.0</text>
+<line x1="685.0" y1="275.0" x2="690.0" y2="275.0" stroke="#2f6b52" stroke-width="1.2"/>
+<text x="682.0" y="279.0" text-anchor="end" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" fill="#b8c4c9">1.5</text>
+<line x1="685.0" y1="157.1" x2="690.0" y2="157.1" stroke="#2f6b52" stroke-width="1.2"/>
+<text x="682.0" y="161.1" text-anchor="end" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" fill="#b8c4c9">2.0</text>
+<text x="910.0" y="476.0" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" fill="#b8c4c9">kappa * d  (curvature x signed lateral offset; &gt; 0 on the inside of the corner)</text>
+<text x="648.0" y="275.0" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" fill="#b8c4c9" transform="rotate(-90 648.0 275.0)">progress multiplier m = 1 / max(0.5, 1 - kappa d)</text>
+<text x="690.0" y="95.0" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#f7f7f2" font-weight="bold">the 0.5 floor caps m at 2 (dashed: 1 / (1 - kappa d) without it)</text>
+<polyline points="690.0,392.9 695.5,388.0 701.0,383.0 706.5,377.8 712.0,372.4 717.5,366.7 723.0,360.7 728.5,354.5 734.0,348.0 739.5,341.1 745.0,333.9 750.5,326.4 756.0,318.4 761.5,310.0 767.0,301.2 772.5,291.8 778.0,281.9 783.5,271.4 789.0,260.3 794.5,248.4 800.0,235.7 805.5,222.2 811.0,207.7 816.5,192.1 822.0,175.3 827.5,157.1 833.0,157.1 838.5,157.1 844.0,157.1 849.5,157.1 855.0,157.1 860.5,157.1 866.0,157.1 871.5,157.1 877.0,157.1 882.5,157.1 888.0,157.1 893.5,157.1 899.0,157.1 904.5,157.1 910.0,157.1 915.5,157.1 921.0,157.1 926.5,157.1 932.0,157.1 937.5,157.1 943.0,157.1 948.5,157.1 954.0,157.1 959.5,157.1 965.0,157.1 970.5,157.1 976.0,157.1 981.5,157.1 987.0,157.1 992.5,157.1 998.0,157.1 1003.5,157.1 1009.0,157.1 1014.5,157.1 1020.0,157.1 1025.5,157.1 1031.0,157.1 1036.5,157.1 1042.0,157.1 1047.5,157.1 1053.0,157.1 1058.5,157.1 1064.0,157.1 1069.5,157.1 1075.0,157.1 1080.5,157.1 1086.0,157.1 1091.5,157.1 1097.0,157.1 1102.5,157.1 1108.0,157.1 1113.5,157.1 1119.0,157.1 1124.5,157.1 1130.0,157.1" fill="none" stroke="#ff5a5f" stroke-width="2.6"/>
+<polyline points="690.0,392.9 692.8,390.5 695.5,388.0 698.2,385.6 701.0,383.0 703.8,380.5 706.5,377.8 709.2,375.1 712.0,372.4 714.8,369.5 717.5,366.7 720.2,363.7 723.0,360.7 725.8,357.6 728.5,354.5 731.2,351.3 734.0,348.0 736.8,344.6 739.5,341.1 742.2,337.6 745.0,333.9 747.8,330.2 750.5,326.4 753.2,322.4 756.0,318.4 758.8,314.3 761.5,310.0 764.2,305.7 767.0,301.2 769.8,296.6 772.5,291.8 775.2,287.0 778.0,281.9 780.8,276.8 783.5,271.4 786.2,265.9 789.0,260.3 791.8,254.4 794.5,248.4 797.2,242.2 800.0,235.7 802.8,229.1 805.5,222.2 808.2,215.0 811.0,207.7 813.8,200.0 816.5,192.1 819.2,183.8 822.0,175.3 824.8,166.4 827.5,157.1 830.2,147.5 833.0,137.5 835.8,127.1 838.5,116.1" fill="none" stroke="#d8dee9" stroke-width="1.3" stroke-dasharray="4 4" opacity="0.7"/>
+<line x1="965.0" y1="110.0" x2="965.0" y2="440.0" stroke="#d8dee9" stroke-width="1.0" stroke-dasharray="4 4"/>
+<text x="971.0" y="124.0" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" fill="#d8dee9">kappa d = 1: inner wall folds</text>
+<circle cx="769.8" cy="296.6" r="5" fill="#f4d35e" stroke="#0b3d25" stroke-width="1.5"/>
+<text x="779.8" y="318.6" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" fill="#f4d35e">this corner: kappa d = 0.29, m = 1.41</text>
+<circle cx="827.5" cy="157.1" r="5" fill="#ff5a5f" stroke="#0b3d25" stroke-width="1.5"/>
+<text x="837.5" y="179.1" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" fill="#ff5a5f">floor engages at kappa d = 0.5: m = 2</text>
+<text x="690.0" y="498.0" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" fill="#b8c4c9" font-style="italic">real circuit: |kappa| reaches 3.05 and 38.8% of samples exceed 0.35,</text>
+<text x="690.0" y="513.0" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" fill="#b8c4c9" font-style="italic">so at d = 0.87 m the car sits at kappa d &gt;= 0.30 in most corners;</text>
+<text x="690.0" y="528.0" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" fill="#b8c4c9" font-style="italic">30 samples have |kappa| &gt; 1.0 (R &lt; 1.0 m), where the inner wall folds</text>
+</svg>
