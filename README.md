@@ -187,9 +187,12 @@ python experiment.py exploit                        # v1 vs v2 round-trip arithm
 pytest tests/                                       # 34 tests: env contract, geometry table, Frenet validity, speed identity, traces
 python scripts/run_evaluation.py --speed-audit      # re-derives the committed-trace speeds; PASS/FAIL on the known-speed test
 python scripts/run_evaluation.py --out artifacts/instrumented_rerun   # per-step traces + summary for the scripted baseline and a random policy
+# PPO checkpoints (needs the pinned environment above: Python 3.13, torch 2.14.1 CPU build, sb3 2.9.2):
+python experiment.py evaluate-checkpoints --dynamics legacy      --out artifacts/checkpoint_evaluation_legacy
+python experiment.py evaluate-checkpoints --dynamics consistent --out artifacts/checkpoint_evaluation_consistent
 ```
 
-The audit script needs only the standard library and no checkpoint, and exits non-zero if its constants drift from `racing_env.py` or its reconstruction disagrees with the CSVs. `preview`, `exploit` and the evaluation runner need the installed environment but no checkpoint (`--dynamics legacy` on the `experiment.py` commands reproduces the committed dynamics); the training run (CPU, Python 3.13) is not needed for any of the above.
+The audit script needs only the standard library and no checkpoint, and exits non-zero if its constants drift from `racing_env.py` or its reconstruction disagrees with the CSVs. `preview`, `exploit` and the evaluation runner need the installed environment but no checkpoint. `evaluate-checkpoints` loads the six committed checkpoints read-only, evaluates each under the configuration it was trained in (solo: no traffic, train circuit; traffic and held-out: `weaver` opponent) and writes one CSV to a new directory; it never trains and never writes into `artifacts/` itself. Every row carries `trained_dynamics` (always `legacy` for the committed checkpoints) and `eval_dynamics`, so a run under the consistent dynamics is a cross-dynamics evaluation, not a validation of that policy. Neither command has been run for this README; the results above come from the committed CSVs and SVGs; the training run (CPU, Python 3.13) is not needed for any of the above.
 
 ## License
 

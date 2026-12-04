@@ -31,13 +31,15 @@ DYNAMICS = {
     "consistent": {"frenet_validity": "terminate", "integration_substeps": 20},
 }
 _dynamics = DYNAMICS["consistent"]
+_dynamics_name = "consistent"
 
 
 def set_dynamics(mode: str) -> None:
-    global _dynamics
+    global _dynamics, _dynamics_name
     if mode not in DYNAMICS:
         raise ValueError(f"unknown dynamics mode: {mode}")
     _dynamics = DYNAMICS[mode]
+    _dynamics_name = mode
 
 
 def make_env(**kwargs) -> RacingEnv:
@@ -629,6 +631,79 @@ def heldout():
     print_summary(rows)
 
 
+# Checkpoint evaluation configurations, exactly as the committed checkpoints were trained
+# and originally evaluated (see train_solo / train_traffic / heldout above).
+CHECKPOINT_EVALUATIONS = (
+    # label, checkpoint, traffic, opponent_style, track, dynamics the checkpoint was trained under
+    ("solo", "solo_seed_{seed}.zip", False, "steady", "train", "legacy"),
+    ("traffic", "traffic_seed_{seed}.zip", True, "weaver", "train", "legacy"),
+    ("heldout", "traffic_seed_{seed}.zip", True, "weaver", "heldout", "legacy"),
+)
+
+
+def evaluate_checkpoints(out_dir: Path, seeds: tuple[int, ...] = (11, 22, 33), dynamics: str | None = None):
+    # Load every committed checkpoint and evaluate it; never train, never write into
+    # artifacts/ itself. Each row carries the dynamics mode it ran under and the mode
+    # the checkpoint was trained under, so a legacy-trained policy run under the
+    # consistent dynamics is labelled as such and never presented as validated.
+    import csv
+
+    dynamics = dynamics or _dynamics_name
+    if (out_dir / "checkpoint_evaluation.csv").exists():
+        raise SystemExit(f"{out_dir} already holds an evaluation; choose another --out")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    fields = ["policy", "checkpoint", "trained_dynamics", "eval_dynamics", "seed", "track", "traffic", "completion",
+              "status", "termination_reason", "lap_time", "wall_contacts", "track_limit_violations", "caused_contacts",
+              "overtakes", "reverse_steps", "distance", "lap_progress", "steps", "frenet_singular_steps",
+              "frenet_floor_steps", "speed_max", "cartesian_speed_max", "steps_cartesian_above_cap", "min_frenet_denominator"]
+    rows = []
+    for label, pattern, traffic, opponent_style, track, trained in CHECKPOINT_EVALUATIONS:
+        for seed in seeds:
+            path = ARTIFACTS / pattern.format(seed=seed)
+            if not path.exists():
+                print(f"skip {label} seed {seed}: {path.name} missing")
+                continue
+            model = PPO.load(str(path), device="cpu")
+            env = make_env(traffic=traffic, opponent_style=opponent_style, reward_profile="v2", track=track)
+            observation, info = env.reset(seed=EVAL_SEEDS[0])
+            speeds, cartesian, denominators = [], [], []
+            floor_steps = 0
+            terminated = truncated = False
+            while not (terminated or truncated):
+                action, _ = model.predict(observation, deterministic=True)
+                observation, _, terminated, truncated, info = env.step(action)
+                speeds.append(env.speed)
+                cartesian.append(info["frenet"]["cartesian_speed"])
+                denominators.append(info["frenet"]["denominator"])
+                floor_steps += int(info["frenet"]["floor_active"])
+            rows.append({
+                "policy": f"{label}_seed_{seed}", "checkpoint": path.name, "trained_dynamics": trained,
+                "eval_dynamics": dynamics, "seed": seed, "track": track, "traffic": int(traffic),
+                "completion": int(info["completion"]),
+                "status": "finished" if info["completion"] else ("terminated" if terminated else "truncated"),
+                "termination_reason": info["termination_reason"], "lap_time": "" if info["lap_time"] is None else info["lap_time"],
+                "wall_contacts": info["wall_contacts"], "track_limit_violations": info["track_limit_violations"],
+                "caused_contacts": info["caused_contacts"], "overtakes": info["overtakes"], "reverse_steps": info["reverse_steps"],
+                "distance": info["distance"], "lap_progress": env.s_total / env.track.lap_length, "steps": env.step_count,
+                "frenet_singular_steps": info["frenet_singular_steps"], "frenet_floor_steps": floor_steps,
+                "speed_max": max(speeds, default=0.0), "cartesian_speed_max": max(cartesian, default=0.0),
+                "steps_cartesian_above_cap": sum(int(c > env.MAX_SPEED * 1.0125) for c in cartesian),
+                "min_frenet_denominator": min(denominators, default=float("nan")),
+            })
+            r = rows[-1]
+            print(f"{r['policy']:20s} trained={r['trained_dynamics']:6s} eval={r['eval_dynamics']:10s} track={track:7s}: "
+                  f"{r['steps']:4d} steps, {r['status']:9s} ({r['termination_reason']}), progress {r['lap_progress']*100:5.1f}%, "
+                  f"v_max {r['speed_max']:.2f}, cart_max {r['cartesian_speed_max']:.2f}, floor {r['frenet_floor_steps']}, "
+                  f"singular {r['frenet_singular_steps']}, min 1-kd {r['min_frenet_denominator']:.3f}")
+            env.close()
+    with open(out_dir / "checkpoint_evaluation.csv", "w", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=fields)
+        writer.writeheader()
+        writer.writerows(rows)
+    print(f"wrote {len(rows)} rows to {out_dir / 'checkpoint_evaluation.csv'} (no training, no historical file touched)")
+    return rows
+
+
 def main():
     # Dispatch one reproducible experiment command at a time.
     parser = argparse.ArgumentParser()
@@ -641,7 +716,20 @@ def main():
             "train-traffic",
             "demo",
             "heldout",
+            "evaluate-checkpoints",
         ],
+    )
+    parser.add_argument(
+        "--out",
+        default=None,
+        help="evaluate-checkpoints: output directory (default artifacts/checkpoint_evaluation_<dynamics>; must not exist)",
+    )
+    parser.add_argument(
+        "--seeds",
+        type=int,
+        nargs="+",
+        default=[11, 22, 33],
+        help="evaluate-checkpoints: training seeds of the checkpoints to load",
     )
     parser.add_argument(
         "--dynamics",
@@ -658,6 +746,9 @@ def main():
         "train-traffic": train_traffic,
         "demo": demo,
         "heldout": heldout,
+        "evaluate-checkpoints": lambda: evaluate_checkpoints(
+            Path(args.out) if args.out else ARTIFACTS / f"checkpoint_evaluation_{args.dynamics}", tuple(args.seeds), args.dynamics
+        ),
     }[args.command]()
 
 

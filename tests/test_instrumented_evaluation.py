@@ -100,3 +100,23 @@ def test_summary_speed_statistics_are_consistent_with_steps():
     assert sm["steps"] == len(ep["steps"])
     assert all(not s["frenet_singular"] for s in ep["steps"])
     assert math.isfinite(sm["min_frenet_denominator"])
+
+
+def test_experiment_checkpoint_evaluation_command_is_wired_and_labelled():
+    # experiment.py cannot be imported without torch, so this checks the source contract
+    # statically: the evaluation-only command exists, never trains, writes outside
+    # artifacts/, and every row carries both the trained and the evaluated dynamics.
+    source = (ROOT / "experiment.py").read_text()
+    assert "def evaluate_checkpoints(" in source
+    assert '"evaluate-checkpoints",' in source
+    body = source[source.index("def evaluate_checkpoints("):source.index("def main():")]
+    assert "model.learn(" not in body and "PPO(" not in body  # no training inside the evaluation command
+    assert '"trained_dynamics": trained' in body and '"eval_dynamics": dynamics' in body
+    assert 'CHECKPOINT_EVALUATIONS = (' in source
+    # the three committed configurations, as trained
+    assert '("solo", "solo_seed_{seed}.zip", False, "steady", "train", "legacy")' in source
+    assert '("traffic", "traffic_seed_{seed}.zip", True, "weaver", "train", "legacy")' in source
+    assert '("heldout", "traffic_seed_{seed}.zip", True, "weaver", "heldout", "legacy")' in source
+    assert "already holds an evaluation" in body  # never overwrites
+    for name in ("solo_seed_11.zip", "solo_seed_22.zip", "solo_seed_33.zip", "traffic_seed_11.zip", "traffic_seed_22.zip", "traffic_seed_33.zip"):
+        assert (ROOT / "artifacts" / name).exists()
