@@ -1,0 +1,298 @@
+[
+ {
+  "mode": "consistent",
+  "policy": "pure_pursuit",
+  "track": "heldout",
+  "episodes": 3,
+  "seeds": [
+   101,
+   202,
+   303
+  ],
+  "completed": 3,
+  "off_track": 0,
+  "collision": 0,
+  "time_limit": 0,
+  "frenet_singular": 0,
+  "frenet_floor_steps": 0,
+  "steps_above_cap": 0,
+  "lap_time_s": {
+   "min": 74.9,
+   "median": 74.9,
+   "max": 74.9
+  },
+  "lap_progress": {
+   "min": 1.0020115729081402,
+   "median": 1.0020191911176979,
+   "max": 1.0020222032285475
+  },
+  "speed_max_mps": {
+   "min": 2.599851655495513,
+   "max": 2.599851655495513
+  },
+  "cartesian_speed_max_mps": {
+   "min": 2.599850275685683,
+   "max": 2.599850408536287
+  },
+  "wall_contacts": 3,
+  "track_limit_violations": 0,
+  "caused_contacts": 0
+ },
+ {
+  "mode": "consistent",
+  "policy": "pure_pursuit",
+  "track": "train",
+  "episodes": 3,
+  "seeds": [
+   101,
+   202,
+   303
+  ],
+  "completed": 3,
+  "off_track": 0,
+  "collision": 0,
+  "time_limit": 0,
+  "frenet_singular": 0,
+  "frenet_floor_steps": 0,
+  "steps_above_cap": 0,
+  "lap_time_s": {
+   "min": 77.5,
+   "median": 77.5,
+   "max": 77.5
+  },
+  "lap_progress": {
+   "min": 1.0004615271146975,
+   "median": 1.0004615959230516,
+   "max": 1.000461662484426
+  },
+  "speed_max_mps": {
+   "min": 2.599876379579655,
+   "max": 2.599876379579655
+  },
+  "cartesian_speed_max_mps": {
+   "min": 2.599875777870242,
+   "max": 2.599875781663261
+  },
+  "wall_contacts": 3,
+  "track_limit_violations": 0,
+  "caused_contacts": 0
+ },
+ {
+  "mode": "consistent",
+  "policy": "random",
+  "track": "heldout",
+  "episodes": 3,
+  "seeds": [
+   101,
+   202,
+   303
+  ],
+  "completed": 0,
+  "off_track": 3,
+  "collision": 0,
+  "time_limit": 0,
+  "frenet_singular": 0,
+  "frenet_floor_steps": 0,
+  "steps_above_cap": 0,
+  "lap_time_s": null,
+  "lap_progress": {
+   "min": -0.024585558482956568,
+   "median": 0.01941897488644399,
+   "max": 0.03275591365961843
+  },
+  "speed_max_mps": {
+   "min": 1.1902506274636835,
+   "max": 1.8406493689399213
+  },
+  "cartesian_speed_max_mps": {
+   "min": 1.190237898308532,
+   "max": 1.840717208443088
+  },
+  "wall_contacts": 4,
+  "track_limit_violations": 3,
+  "caused_contacts": 0
+ },
+ {
+  "mode": "consistent",
+  "policy": "random",
+  "track": "train",
+  "episodes": 3,
+  "seeds": [
+   101,
+   202,
+   303
+  ],
+  "completed": 0,
+  "off_track": 3,
+  "collision": 0,
+  "time_limit": 0,
+  "frenet_singular": 0,
+  "frenet_floor_steps": 0,
+  "steps_above_cap": 0,
+  "lap_time_s": null,
+  "lap_progress": {
+   "min": -0.025551229022492353,
+   "median": 0.018599381890377863,
+   "max": 0.03126629041325476
+  },
+  "speed_max_mps": {
+   "min": 1.1902506274636835,
+   "max": 1.8406493689399213
+  },
+  "cartesian_speed_max_mps": {
+   "min": 1.1902402803047611,
+   "max": 1.8406367921245643
+  },
+  "wall_contacts": 3,
+  "track_limit_violations": 3,
+  "caused_contacts": 0
+ },
+ {
+  "mode": "legacy",
+  "policy": "pure_pursuit",
+  "track": "heldout",
+  "episodes": 3,
+  "seeds": [
+   101,
+   202,
+   303
+  ],
+  "completed": 3,
+  "off_track": 0,
+  "collision": 0,
+  "time_limit": 0,
+  "frenet_singular": 0,
+  "frenet_floor_steps": 12,
+  "steps_above_cap": 0,
+  "lap_time_s": {
+   "min": 74.7,
+   "median": 74.7,
+   "max": 74.7
+  },
+  "lap_progress": {
+   "min": 1.0000934744631633,
+   "median": 1.000122342911936,
+   "max": 1.000131903828655
+  },
+  "speed_max_mps": {
+   "min": 2.599851655495513,
+   "max": 2.599851655495513
+  },
+  "cartesian_speed_max_mps": {
+   "min": 2.599848649155101,
+   "max": 2.5998489102500715
+  },
+  "wall_contacts": 3,
+  "track_limit_violations": 0,
+  "caused_contacts": 0
+ },
+ {
+  "mode": "legacy",
+  "policy": "pure_pursuit",
+  "track": "train",
+  "episodes": 3,
+  "seeds": [
+   101,
+   202,
+   303
+  ],
+  "completed": 3,
+  "off_track": 0,
+  "collision": 0,
+  "time_limit": 0,
+  "frenet_singular": 0,
+  "frenet_floor_steps": 6,
+  "steps_above_cap": 0,
+  "lap_time_s": {
+   "min": 77.30000000000001,
+   "median": 77.30000000000001,
+   "max": 77.30000000000001
+  },
+  "lap_progress": {
+   "min": 1.0010294545864846,
+   "median": 1.0010300492715059,
+   "max": 1.0010306857782751
+  },
+  "speed_max_mps": {
+   "min": 2.599876379579655,
+   "max": 2.599876379579655
+  },
+  "cartesian_speed_max_mps": {
+   "min": 2.599874191303514,
+   "max": 2.599874968644497
+  },
+  "wall_contacts": 3,
+  "track_limit_violations": 0,
+  "caused_contacts": 0
+ },
+ {
+  "mode": "legacy",
+  "policy": "random",
+  "track": "heldout",
+  "episodes": 3,
+  "seeds": [
+   101,
+   202,
+   303
+  ],
+  "completed": 0,
+  "off_track": 3,
+  "collision": 0,
+  "time_limit": 0,
+  "frenet_singular": 0,
+  "frenet_floor_steps": 0,
+  "steps_above_cap": 0,
+  "lap_time_s": null,
+  "lap_progress": {
+   "min": -0.02429056014464631,
+   "median": 0.019485764726204703,
+   "max": 0.03294050082542125
+  },
+  "speed_max_mps": {
+   "min": 1.1902506274636835,
+   "max": 1.8406493689399213
+  },
+  "cartesian_speed_max_mps": {
+   "min": 1.1902507991017988,
+   "max": 1.8406953910969017
+  },
+  "wall_contacts": 4,
+  "track_limit_violations": 3,
+  "caused_contacts": 0
+ },
+ {
+  "mode": "legacy",
+  "policy": "random",
+  "track": "train",
+  "episodes": 3,
+  "seeds": [
+   101,
+   202,
+   303
+  ],
+  "completed": 0,
+  "off_track": 3,
+  "collision": 0,
+  "time_limit": 0,
+  "frenet_singular": 0,
+  "frenet_floor_steps": 0,
+  "steps_above_cap": 0,
+  "lap_time_s": null,
+  "lap_progress": {
+   "min": -0.024427206362673835,
+   "median": 0.018662748664201798,
+   "max": 0.031444150056325
+  },
+  "speed_max_mps": {
+   "min": 1.1902506274636835,
+   "max": 1.8406493689399213
+  },
+  "cartesian_speed_max_mps": {
+   "min": 1.190250627463677,
+   "max": 1.840649368939922
+  },
+  "wall_contacts": 3,
+  "track_limit_violations": 3,
+  "caused_contacts": 0
+ }
+]

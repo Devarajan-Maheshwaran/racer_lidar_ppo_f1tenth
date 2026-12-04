@@ -1,0 +1,64 @@
+{
+ "numpy": "2.4.6",
+ "python": "3.11.2",
+ "config": {
+  "seeds": [
+   101,
+   202,
+   303
+  ],
+  "tracks": [
+   "train"
+  ],
+  "modes": [
+   "consistent"
+  ],
+  "policies": [
+   "pure_pursuit"
+  ],
+  "traffic": false,
+  "lidar_noise_std": 0.05,
+  "lidar_dropout_prob": 0.2
+ },
+ "mode_settings": {
+  "legacy": {
+   "frenet_validity": "clamp",
+   "integration_substeps": 1
+  },
+  "consistent": {
+   "frenet_validity": "terminate",
+   "integration_substeps": 20
+  }
+ },
+ "tracks": {
+  "train": {
+   "name": "train",
+   "samples": 738,
+   "lap_length_m": 114.63552595108449,
+   "half_width_m": 1.0,
+   "min_radius_m": 0.3274885294532959,
+   "samples_abs_curvature_gt_1_over_half_width": 30,
+   "outer_wall_self_intersections": 3,
+   "inner_wall_self_intersections": 1,
+   "effective_half_width_outer_min_m": 0.3762237058686525,
+   "effective_half_width_inner_min_m": 0.8328021885295532,
+   "degenerate_segments": 0,
+   "offset_map_valid_on_ribbon": false
+  },
+  "heldout": {
+   "name": "heldout",
+   "samples": 738,
+   "lap_length_m": 109.5864573424667,
+   "half_width_m": 1.0,
+   "min_radius_m": 0.31504328076450816,
+   "samples_abs_curvature_gt_1_over_half_width": 37,
+   "outer_wall_self_intersections": 4,
+   "inner_wall_self_intersections": 2,
+   "effective_half_width_outer_min_m": 0.3671476413959994,
+   "effective_half_width_inner_min_m": 0.7392819267369034,
+   "degenerate_segments": 0,
+   "offset_map_valid_on_ribbon": false
+  }
+ },
+ "episode_count": 3
+}
