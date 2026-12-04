@@ -67,6 +67,8 @@ $$
 
 On the inside of a corner ($\mathrm{sign}\,d = \mathrm{sign}\,\kappa$) the divisor is below 1, so a metre driven earns more than a metre of centerline: $1 / (1 - 0.87 / 3.0) \approx 1.41$ at $d = 0.87\ \mathrm{m}$ in an $R = 3\ \mathrm{m}$ corner, up to 2 once $\kappa d \ge 0.5$. That is honest geometry (the inside line is shorter). The same divisor is also where the frame breaks down: at $1 - \kappa d = 0$ the Frenet coordinate mapping becomes locally singular. Tight curvature relative to track width also produces invalid offset-wall geometry on this circuit. These are related geometry limitations, but the 30-of-738 sample count ($\lvert\kappa\rvert > 1 / \text{half-width}$) is a curvature-width check, not a count of wall intersections. Both come back under limitations.
 
+The floor is not free. Wherever $\kappa d > 0.5$ the simulated car's progress along $s$ no longer follows from its speed: a car holding 4.0 m/s at $d = 0.5$ on a $\kappa = 3$ corner advances 8 m/s in $s$, and from a standing start at that state the point it is drawn at moves at 5.7 m/s in the first step (measured; the known-speed test in the audit peaks at 5.6 m/s against 4.1 m/s with the fix). That is the mechanism behind the peak speeds above the cap in the committed PPO traces (6.64, 6.34 and 6.02 m/s against a 4.0 m/s cap, 45-48 steps each), reproduced by `python scripts/run_evaluation.py --speed-audit`. A second defect sits underneath it: one 0.1 s Euler step is too coarse where $1 - \kappa d$ is small, because $\Delta s = v\,\Delta t/(1 - \kappa d)$ spans the whole corner. The environment therefore now integrates the same equations without the floor over 20 substeps per control step and ends an episode with the reason `frenet_singular` if $1 - \kappa d$ reaches zero; the consistent mode keeps the drawn speed within 10% of $v$ in a known-speed test and the committed results stay reproducible with the legacy dynamics (`--dynamics legacy`, `frenet_validity="clamp"`). The committed checkpoints were trained under the legacy dynamics.
+
 ## The circuit: "Montmeló Mini"
 
 A closed Catmull-Rom spline through 41 control points, 114.64 m long and 2.0 m wide, about 1:40 the real Circuit de Barcelona-Catalunya (4.657 km). The section names are borrowed by driving character, not corner for corner, and the homage is mirrored: the real track runs clockwise, this one counter-clockwise. Lengths and radii are measured along the spline.
@@ -163,15 +165,14 @@ Three findings, at three levels of evidence.
 
 ## Limitations and next steps
 
-No tire forces (so no lateral-acceleration limit), no sensor noise on the ideal rays, one scripted opponent, curvature inputs clipped at $0.35$ against a track maximum of 3.05, and invalid inner-wall geometry: 30 of 738 samples (4.1%) have $\lvert\kappa\rvert > 1 / \text{half-width}$, a curvature-width check on which the inner offset curve is locally invalid, while the audit's wall-polygon test separately finds 1 inner-wall and 3 outer-wall self-intersections on the training circuit (the unit test checks the centerline only). Only the four seed-101 laps were traced, so there are no training curves or traces of the failed episodes. For scale: holding 4.0 m/s on the centerline needs $v^2\lvert\kappa\rvert$ of $5.6\ \mathrm{m/s^2}$ where $\lvert\kappa\rvert = 0.35$ (38.8% of the track), $16\ \mathrm{m/s^2}$ where $\lvert\kappa\rvert = 1$ and $49\ \mathrm{m/s^2}$ at the maximum, against $\mu g$ of roughly $8$ to $11\ \mathrm{m/s^2}$ for $\mu$ of 0.8 to 1.1. A centerline calculation, not a measurement of the policies; it is why I make no claim about real hardware.
+No tire forces (so no lateral-acceleration limit), no sensor noise on the ideal rays, one scripted opponent, curvature inputs clipped at $0.35$ against a track maximum of 3.05, and invalid inner-wall geometry: 30 of 738 samples (4.1%) have $\lvert\kappa\rvert > 1 / \text{half-width}$, a curvature-width check on which the inner offset curve is locally invalid, while the audit's wall-polygon test separately finds 1 inner-wall and 3 outer-wall self-intersections on the training circuit (the unit test checks the centerline only). Only the four seed-101 laps were traced for the committed results, so there are no training curves or committed traces of the failed PPO episodes; `scripts/run_evaluation.py` now records a per-step trace for every episode it runs, failures included, under `artifacts/instrumented/`. For scale: holding 4.0 m/s on the centerline needs $v^2\lvert\kappa\rvert$ of $5.6\ \mathrm{m/s^2}$ where $\lvert\kappa\rvert = 0.35$ (38.8% of the track), $16\ \mathrm{m/s^2}$ where $\lvert\kappa\rvert = 1$ and $49\ \mathrm{m/s^2}$ at the maximum, against $\mu g$ of roughly $8$ to $11\ \mathrm{m/s^2}$ for $\mu$ of 0.8 to 1.1. A centerline calculation, not a measurement of the policies; it is why I make no claim about real hardware.
 
 Nothing below is implemented; each is an experiment with a trade-off:
 
 - Progress alternatives to $\Delta s$: clamp $1 / (1 - \kappa d)$ at 1 (removes the inside-line bonus but changes the integrated motion, since $s$ and $\theta_e$ share the term); reward Euclidean travel $\lvert\Delta P\rvert$ (pays for any movement, including wiggling and reversing); reward $v\cos\theta_e\,\Delta t$ (avoids both, but a lap's reward then depends on the line driven).
 - Compare a smooth proximity penalty (for example $c\,\max(0, \lvert d\rvert - d_{\mathrm{safe}})^2$) with the current step penalty at 0.88 m, then measure whether it changes clearance, completion and lap time.
 - A friction-circle bound $v^2\lvert\kappa_{\mathrm{path}}\rvert \le \mu g$, or a simple tire model.
-- Generate circuits with $\lvert\kappa\rvert < 1 / \text{half-width}$, and test both walls for self-intersection.
-- Per-step logging for every episode, including failures.
+- Retrain under the consistent dynamics, and on circuits generated with $\lvert\kappa\rvert < 1 / \text{half-width}$ (`make_track_spec` refuses designs that fold, and `TrackSpec.validate()` now tests both walls).
 - A safety filter or monitor outside the reward sum.
 
 ## Reproduction
@@ -183,10 +184,12 @@ pip install -r requirements.txt                     # for the env, the tests and
 python3 scripts/analyze_committed_rollouts.py       # prints the seed-101 table; rewrites artifacts/trajectory_audit.json and Figure 6
 python experiment.py preview                        # redraws artifacts/preview.svg (Figure 4)
 python experiment.py exploit                        # v1 vs v2 round-trip arithmetic on the reward function, no training
-pytest tests/
+pytest tests/                                       # 34 tests: env contract, geometry table, Frenet validity, speed identity, traces
+python scripts/run_evaluation.py --speed-audit      # re-derives the committed-trace speeds; PASS/FAIL on the known-speed test
+python scripts/run_evaluation.py --out artifacts/instrumented_rerun   # per-step traces + summary for the scripted baseline and a random policy
 ```
 
-The audit script needs only the standard library and no checkpoint, and exits non-zero if its constants drift from `racing_env.py` or its reconstruction disagrees with the CSVs. `preview` and `exploit` need the installed environment but no checkpoint; the training run (CPU, Python 3.13) is not needed for any of the above.
+The audit script needs only the standard library and no checkpoint, and exits non-zero if its constants drift from `racing_env.py` or its reconstruction disagrees with the CSVs. `preview`, `exploit` and the evaluation runner need the installed environment but no checkpoint (`--dynamics legacy` on the `experiment.py` commands reproduces the committed dynamics); the training run (CPU, Python 3.13) is not needed for any of the above.
 
 ## License
 
