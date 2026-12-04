@@ -1,0 +1,236 @@
+[
+ {
+  "mode": "consistent",
+  "policy": "pure_pursuit",
+  "track": "gen_seed11",
+  "episodes": 3,
+  "seeds": [
+   101,
+   202,
+   303
+  ],
+  "completed": 3,
+  "off_track": 0,
+  "collision": 0,
+  "time_limit": 0,
+  "frenet_singular": 0,
+  "frenet_floor_steps": 0,
+  "steps_above_cap": 0,
+  "lap_time_s": {
+   "min": 38.400000000000006,
+   "median": 38.400000000000006,
+   "max": 38.400000000000006
+  },
+  "lap_progress": {
+   "min": 1.0008350406646034,
+   "median": 1.001112817877789,
+   "max": 1.001170927184852
+  },
+  "speed_max_mps": {
+   "min": 2.345736847142689,
+   "max": 2.353466430096887
+  },
+  "cartesian_speed_max_mps": {
+   "min": 2.345684899360913,
+   "max": 2.353408189625721
+  },
+  "wall_contacts": 0,
+  "track_limit_violations": 0,
+  "caused_contacts": 0
+ },
+ {
+  "mode": "consistent",
+  "policy": "pure_pursuit",
+  "track": "gen_seed20",
+  "episodes": 3,
+  "seeds": [
+   101,
+   202,
+   303
+  ],
+  "completed": 3,
+  "off_track": 0,
+  "collision": 0,
+  "time_limit": 0,
+  "frenet_singular": 0,
+  "frenet_floor_steps": 0,
+  "steps_above_cap": 0,
+  "lap_time_s": {
+   "min": 40.1,
+   "median": 40.2,
+   "max": 40.2
+  },
+  "lap_progress": {
+   "min": 1.0012578241288321,
+   "median": 1.0012672972602805,
+   "max": 1.0016308762286232
+  },
+  "speed_max_mps": {
+   "min": 2.481413740082644,
+   "max": 2.49819944659248
+  },
+  "cartesian_speed_max_mps": {
+   "min": 2.4813853937849024,
+   "max": 2.498159442683863
+  },
+  "wall_contacts": 0,
+  "track_limit_violations": 0,
+  "caused_contacts": 0
+ },
+ {
+  "mode": "consistent",
+  "policy": "pure_pursuit",
+  "track": "gen_seed7",
+  "episodes": 3,
+  "seeds": [
+   101,
+   202,
+   303
+  ],
+  "completed": 3,
+  "off_track": 0,
+  "collision": 0,
+  "time_limit": 0,
+  "frenet_singular": 0,
+  "frenet_floor_steps": 0,
+  "steps_above_cap": 0,
+  "lap_time_s": {
+   "min": 41.0,
+   "median": 41.0,
+   "max": 41.0
+  },
+  "lap_progress": {
+   "min": 1.0016439341888177,
+   "median": 1.0017666208344058,
+   "max": 1.0018125901126798
+  },
+  "speed_max_mps": {
+   "min": 2.503686825388286,
+   "max": 2.5052227291744202
+  },
+  "cartesian_speed_max_mps": {
+   "min": 2.5037681654053165,
+   "max": 2.505339682409212
+  },
+  "wall_contacts": 0,
+  "track_limit_violations": 0,
+  "caused_contacts": 0
+ },
+ {
+  "mode": "legacy",
+  "policy": "pure_pursuit",
+  "track": "gen_seed11",
+  "episodes": 3,
+  "seeds": [
+   101,
+   202,
+   303
+  ],
+  "completed": 3,
+  "off_track": 0,
+  "collision": 0,
+  "time_limit": 0,
+  "frenet_singular": 0,
+  "frenet_floor_steps": 0,
+  "steps_above_cap": 0,
+  "lap_time_s": {
+   "min": 38.400000000000006,
+   "median": 38.400000000000006,
+   "max": 38.400000000000006
+  },
+  "lap_progress": {
+   "min": 1.000867141686524,
+   "median": 1.0011856171063427,
+   "max": 1.0012604268709122
+  },
+  "speed_max_mps": {
+   "min": 2.345783800294157,
+   "max": 2.3539317216491327
+  },
+  "cartesian_speed_max_mps": {
+   "min": 2.3459688117507307,
+   "max": 2.35417761185306
+  },
+  "wall_contacts": 0,
+  "track_limit_violations": 0,
+  "caused_contacts": 0
+ },
+ {
+  "mode": "legacy",
+  "policy": "pure_pursuit",
+  "track": "gen_seed20",
+  "episodes": 3,
+  "seeds": [
+   101,
+   202,
+   303
+  ],
+  "completed": 3,
+  "off_track": 0,
+  "collision": 0,
+  "time_limit": 0,
+  "frenet_singular": 0,
+  "frenet_floor_steps": 0,
+  "steps_above_cap": 0,
+  "lap_time_s": {
+   "min": 40.0,
+   "median": 40.2,
+   "max": 40.2
+  },
+  "lap_progress": {
+   "min": 1.0003529881672801,
+   "median": 1.0012585161517271,
+   "max": 1.001261038616021
+  },
+  "speed_max_mps": {
+   "min": 2.4799055721086916,
+   "max": 2.4978492607478984
+  },
+  "cartesian_speed_max_mps": {
+   "min": 2.4802488447534334,
+   "max": 2.498128012932028
+  },
+  "wall_contacts": 0,
+  "track_limit_violations": 0,
+  "caused_contacts": 0
+ },
+ {
+  "mode": "legacy",
+  "policy": "pure_pursuit",
+  "track": "gen_seed7",
+  "episodes": 3,
+  "seeds": [
+   101,
+   202,
+   303
+  ],
+  "completed": 3,
+  "off_track": 0,
+  "collision": 0,
+  "time_limit": 0,
+  "frenet_singular": 0,
+  "frenet_floor_steps": 0,
+  "steps_above_cap": 0,
+  "lap_time_s": {
+   "min": 41.0,
+   "median": 41.0,
+   "max": 41.0
+  },
+  "lap_progress": {
+   "min": 1.0016275677366757,
+   "median": 1.0017987154831096,
+   "max": 1.0018233245168908
+  },
+  "speed_max_mps": {
+   "min": 2.503599413728807,
+   "max": 2.5051889872265747
+  },
+  "cartesian_speed_max_mps": {
+   "min": 2.5037044048224675,
+   "max": 2.505302329544862
+  },
+  "wall_contacts": 0,
+  "track_limit_violations": 0,
+  "caused_contacts": 0
+ }
+]

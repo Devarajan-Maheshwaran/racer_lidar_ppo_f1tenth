@@ -1,0 +1,102 @@
+"""Tests for scripts/run_evaluation.py: every episode, including failures, leaves a trace."""
+
+import json
+import math
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import run_evaluation as R  # noqa: E402
+from racing_env import RacingEnv  # noqa: E402
+
+
+def test_random_policy_failure_produces_a_trace_with_reason_and_final_state():
+    # A random policy does not complete a lap: the trace must still carry the full
+    # per-step record, an explicit termination reason, and the final state.
+    ep = R.run_episode("random", seed=7, track="train", mode="consistent", traffic=False)
+    sm = ep["summary"]
+    assert sm["completion"] is False
+    assert sm["status"] in {"terminated", "truncated"}
+    assert sm["termination_reason"] in {"track_limit", "collision", "time_limit", "frenet_singular"}
+    assert len(ep["steps"]) == sm["steps"] == ep["steps"][-1]["t"] / 0.1
+    assert "position" in sm["final_state"] and len(sm["final_state"]["position"]) == 2
+    for key in ("speed", "lateral_offset", "heading_error", "s_total"):
+        assert key in sm["final_state"]
+    # every step carries the required per-step fields
+    needed = {"position", "speed", "heading_error", "lateral_offset", "curvature", "frenet_denominator",
+              "frenet_singular", "action", "reward", "reward_terms", "lap_progress", "cartesian_speed"}
+    assert needed <= set(ep["steps"][0])
+
+
+def test_intentional_failure_by_forced_state_is_recorded():
+    # Drive the car deliberately off the ribbon and make sure the reason is the
+    # track limit and the final state records the violation.
+    env = RacingEnv(frenet_validity="terminate", integration_substeps=20)
+    env.reset(seed=3)
+    env.lateral_offset = env.track.half_width + 0.2
+    obs, reward, terminated, truncated, info = env.step(np.array([0.0, 0.0], dtype=np.float32))
+    assert terminated and info["termination_reason"] == "track_limit"
+    assert info["track_limit_violations"] == 1
+
+
+def test_pure_pursuit_policy_is_deterministic_and_matches_the_controller():
+    a = R.run_episode("pure_pursuit", 101, "train", "consistent", False)
+    b = R.run_episode("pure_pursuit", 101, "train", "consistent", False)
+    assert a["summary"] == b["summary"]
+    assert [s["position"] for s in a["steps"]] == [s["position"] for s in b["steps"]]
+    # the controller copy is the baseline from experiment.py: speed cap 2.6 m/s
+    assert a["summary"]["speed_max"] <= 2.6 + 1e-6
+
+
+def test_runner_writes_traces_for_every_episode_and_never_overwrites(tmp_path, monkeypatch):
+    out = tmp_path / "instrumented"
+    argv = ["--out", str(out), "--seeds", "101", "--tracks", "train", "--modes", "legacy", "consistent",
+            "--policies", "pure_pursuit", "random"]
+    assert R.main(argv) == 0
+    episodes = list(csv_rows(out / "episodes.csv"))
+    assert len(episodes) == 4
+    traces = sorted((out / "traces").glob("*.csv"))
+    assert len(traces) == 4
+    for ep in episodes:
+        lines = (out / ep["trace_file"]).read_text().splitlines()
+        assert lines[0].startswith("# policy=") and f"seed={ep['seed']}" in lines[0]
+        assert lines[1].startswith("# initial_state: ")
+        header = lines[2].split(",")
+        assert {"t", "position", "speed", "cartesian_speed", "frenet_denominator", "frenet_singular", "action"} <= set(header)
+        rows = [l for l in lines[3:] if l.strip()]
+        assert len(rows) == int(ep["steps"])
+        assert json.loads(ep["final_state"])["speed"] == pytest.approx(float(rows[-1].split(",")[header.index("speed_after")]), abs=1e-5)
+    config = json.loads((out / "run_config.json").read_text())
+    assert config["episode_count"] == 4
+    assert config["tracks"]["train"]["samples_abs_curvature_gt_1_over_half_width"] == 30
+    # a second run into the same directory is refused rather than overwritten
+    with pytest.raises(SystemExit):
+        R.main(argv)
+    # the random policy episodes (failures) are among the traces
+    failed = [e for e in episodes if e["policy"] == "random"]
+    assert len(failed) == 2 and all(e["completion"] == "False" for e in failed)
+    assert all(e["termination_reason"] for e in failed)
+
+
+def csv_rows(path):
+    import csv
+    with open(path, newline="") as fh:
+        return list(csv.DictReader(fh))
+
+
+def test_summary_speed_statistics_are_consistent_with_steps():
+    ep = R.run_episode("pure_pursuit", 202, "heldout", "legacy", False)
+    sm = ep["summary"]
+    speeds = [s["cartesian_speed"] for s in ep["steps"]]
+    assert sm["cartesian_speed_max"] == pytest.approx(max(speeds))
+    assert sm["cartesian_speed_median"] == pytest.approx(float(np.median(speeds)))
+    assert sm["frenet_floor_steps"] == sum(int(s["frenet_floor_active"]) for s in ep["steps"])
+    assert sm["steps"] == len(ep["steps"])
+    assert all(not s["frenet_singular"] for s in ep["steps"])
+    assert math.isfinite(sm["min_frenet_denominator"])

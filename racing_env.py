@@ -148,6 +148,76 @@ class TrackSpec:
             dtype=np.float64,
         )
 
+    def offset_is_valid(self, progress: float, offset: float) -> bool:
+        # The Frenet map (s, d) -> centre(s) + d * normal(s) is a diffeomorphism only
+        # where 1 - kappa(s) * d > 0. At 1 - kappa * d == 0 the offset curve folds
+        # (the inner wall "swallows" the centreline); beyond it the map is
+        # orientation-reversing and the car would be rendered on the far side.
+        _, _, curvature = self.geometry(progress)
+        return (1.0 - curvature * offset) > 0.0
+
+    @staticmethod
+    def _polyline_self_intersections(points: np.ndarray, skip_neighbours: int = 3) -> int:
+        # Count proper crossings between non-adjacent segments of a closed polyline.
+        # Same definition as scripts/analyze_committed_rollouts.py so the two agree.
+        count = len(points)
+        found = 0
+        for i in range(count):
+            a, b = points[i], points[(i + 1) % count]
+            for j in range(i + 1, count):
+                c, d = points[j], points[(j + 1) % count]
+                if {i, (i + 1) % count} & {j, (j + 1) % count}:
+                    continue
+                if min((j - i) % count, (i - j) % count) <= skip_neighbours:
+                    continue
+                r = b - a
+                s = d - c
+                denominator = r[0] * s[1] - r[1] * s[0]
+                if abs(denominator) < 1e-9:
+                    continue
+                q = c - a
+                t = (q[0] * s[1] - q[1] * s[0]) / denominator
+                u = (q[0] * r[1] - q[1] * r[0]) / denominator
+                if 1e-6 < t < 1.0 - 1e-6 and 1e-6 < u < 1.0 - 1e-6:
+                    found += 1
+        return found
+
+    def validate(self) -> dict:
+        # Report the geometric facts the dynamics depend on. Nothing here mutates
+        # the track; callers decide what to do with the report.
+        n = len(self._samples)
+        curvatures = self._curvatures
+        outer = self.sample(+self.half_width, n)
+        inner = self.sample(-self.half_width, n)
+
+        def distance_to_polyline(point: np.ndarray, polyline: np.ndarray) -> float:
+            a = polyline
+            b = np.roll(polyline, -1, axis=0)
+            ab = b - a
+            t = np.clip(((point - a) * ab).sum(axis=1) / (ab * ab).sum(axis=1), 0.0, 1.0)
+            return float(np.linalg.norm(a + t[:, None] * ab - point, axis=1).min())
+
+        effective_outer = np.array([distance_to_polyline(c, outer) for c in self._samples])
+        effective_inner = np.array([distance_to_polyline(c, inner) for c in self._samples])
+        return {
+            "name": self.name,
+            "samples": n,
+            "lap_length_m": self.lap_length,
+            "half_width_m": self.half_width,
+            "min_radius_m": 1.0 / float(np.abs(curvatures).max()),
+            "samples_abs_curvature_gt_1_over_half_width": int(
+                (np.abs(curvatures) * self.half_width > 1.0).sum()
+            ),
+            "outer_wall_self_intersections": self._polyline_self_intersections(outer),
+            "inner_wall_self_intersections": self._polyline_self_intersections(inner),
+            "effective_half_width_outer_min_m": float(effective_outer.min()),
+            "effective_half_width_inner_min_m": float(effective_inner.min()),
+            "degenerate_segments": int((self._segment_lengths < 1e-9).sum()),
+            "offset_map_valid_on_ribbon": bool(
+                (np.abs(curvatures) * self.half_width < 1.0).all()
+            ),
+        }
+
     def ray_distance(
         self, origin: np.ndarray, direction: np.ndarray, max_range: float
     ) -> float:
@@ -249,6 +319,58 @@ TRACKS = {
 }
 
 
+def make_track_spec(
+    name: str,
+    control_points: tuple[tuple[float, float], ...],
+    main_straight: tuple[tuple[float, float], tuple[float, float]],
+    *,
+    half_width: float = 1.0,
+    strict: bool = True,
+) -> TrackSpec:
+    # Build a circuit and refuse designs whose centreline radius drops to the ribbon
+    # half-width, because the inner offset then folds and the Frenet map stops being
+    # one-to-one. The two shipped circuits predate this check and are kept unchanged
+    # for comparability; new designs should pass through here.
+    spec = TrackSpec(
+        name,
+        control_points=control_points,
+        main_straight=main_straight,
+        half_width=half_width,
+    )
+    report = spec.validate()
+    if strict and not report["offset_map_valid_on_ribbon"]:
+        raise ValueError(
+            f"track {name!r}: centreline radius {report['min_radius_m']:.3f} m is below "
+            f"the half-width {half_width:.3f} m; {report['samples_abs_curvature_gt_1_over_half_width']} "
+            "samples have |kappa| * half_width > 1 and the inner offset folds"
+        )
+    return spec
+
+
+def validate_tracks() -> dict:
+    # Validate every registered circuit (report only; never mutates).
+    return {name: spec.validate() for name, spec in TRACKS.items()}
+
+
+def register_track(spec: TrackSpec, *, replace: bool = False) -> TrackSpec:
+    # Add a generated circuit to the registry so RacingEnv(track=...) and the
+    # evaluation runner can use it. Existing entries are never replaced silently.
+    if spec.name in TRACKS and not replace:
+        raise ValueError(f"track {spec.name!r} is already registered")
+    TRACKS[spec.name] = spec
+    return spec
+
+
+def load_track_points(path: str) -> tuple[tuple[float, float], ...]:
+    # Read control points from a JSON file: [[x, y], ...] or {"points": [[x, y], ...]}.
+    import json
+
+    with open(path) as fh:
+        data = json.load(fh)
+    points = data["points"] if isinstance(data, dict) else data
+    return tuple((float(x), float(y)) for x, y in points)
+
+
 class RacingEnv(gym.Env):
     metadata = {"render_modes": []}
 
@@ -269,6 +391,10 @@ class RacingEnv(gym.Env):
         reward_profile: str = "v2",
         track: str = "train",
         max_steps: int = 800,
+        frenet_validity: str = "terminate",
+        integration_substeps: int = 20,
+        lidar_noise_std: float = 0.0,
+        lidar_dropout_prob: float = 0.0,
     ):
         super().__init__()
         if reward_profile not in {"v1", "v2"}:
@@ -277,6 +403,8 @@ class RacingEnv(gym.Env):
             raise ValueError(f"unknown track: {track}")
         if opponent_style not in {"steady", "weaver"}:
             raise ValueError("opponent_style must be 'steady' or 'weaver'")
+        if frenet_validity not in {"terminate", "clamp"}:
+            raise ValueError("frenet_validity must be 'terminate' or 'clamp'")
 
         # Keep the learning contract independent from the selected circuit.
         self.traffic = traffic
@@ -284,6 +412,27 @@ class RacingEnv(gym.Env):
         self.reward_profile = reward_profile
         self.track = TRACKS[track]
         self.max_steps = max_steps
+        # "terminate": a Frenet state with 1 - kappa * d <= 0 ends the episode with an
+        # explicit reason instead of being silently repaired. "clamp" reproduces the
+        # original max(0.5, 1 - kappa * d) denominator, kept for comparison only.
+        self.frenet_validity = frenet_validity
+        self.frenet_singular_steps = 0
+        # The Frenet map is integrated with zero-order-held actions over
+        # integration_substeps Euler substeps per control step. A single 0.1 s step
+        # is far too coarse where 1 - kappa * d is small (the car jumps across a
+        # whole corner in one step and its rendered Cartesian speed exceeds v several
+        # times over); sub-stepping converges to the exact identity |dp|/dt == v while
+        # keeping the 0.1 s control period and the observation/action contract intact.
+        if int(integration_substeps) < 1:
+            raise ValueError("integration_substeps must be >= 1")
+        self.integration_substeps = int(integration_substeps)
+        # Optional sensor robustness (default OFF: bit-identical observations).
+        # noise:  Gaussian range noise with this standard deviation in metres.
+        # dropout: probability that a beam reads the maximum range (lost return).
+        if lidar_noise_std < 0.0 or not 0.0 <= lidar_dropout_prob <= 1.0:
+            raise ValueError("lidar_noise_std must be >= 0 and lidar_dropout_prob in [0, 1]")
+        self.lidar_noise_std = float(lidar_noise_std)
+        self.lidar_dropout_prob = float(lidar_dropout_prob)
         self.action_space = spaces.Box(-1.0, 1.0, shape=(2,), dtype=np.float32)
         self.observation_space = spaces.Box(-1.0, 1.0, shape=(33,), dtype=np.float32)
         self.beam_angles = np.linspace(
@@ -304,6 +453,8 @@ class RacingEnv(gym.Env):
         self.caused_contacts = 0
         self.overtakes = 0
         self.reverse_steps = 0
+        self.frenet_singular_steps = 0
+        self.termination_reason = None
         self.previous_wall = False
         self.previous_out = False
         self.previous_race_difference = -0.25 * self.track.lap_length
@@ -360,6 +511,11 @@ class RacingEnv(gym.Env):
                     if distance > 0.0:
                         ranges[index] = min(ranges[index], distance)
 
+        if self.lidar_noise_std > 0.0:
+            ranges = ranges + self.np_random.normal(0.0, self.lidar_noise_std, size=ranges.shape)
+        if self.lidar_dropout_prob > 0.0:
+            dropped = self.np_random.random(size=ranges.shape) < self.lidar_dropout_prob
+            ranges = np.where(dropped, self.MAX_RANGE, ranges)
         return np.clip(ranges, 0.0, self.MAX_RANGE).astype(np.float32)
 
     def _observation(self) -> np.ndarray:
@@ -454,23 +610,67 @@ class RacingEnv(gym.Env):
             )
         )
 
-        _, _, curvature = self.track.geometry(self.s_total)
-        denominator = max(0.5, 1.0 - curvature * self.lateral_offset)
-        longitudinal_rate = self.speed * math.cos(self.heading_error) / denominator
-        lateral_rate = self.speed * math.sin(self.heading_error)
-        yaw_rate = self.speed * math.tan(self.steering) / self.WHEELBASE
-
+        previous_position = self.ego_position()
+        previous_speed = self.speed
         previous_progress = self.s_total
         previous_laps = math.floor(max(0.0, previous_progress) / self.track.lap_length)
-        self.s_total += longitudinal_rate * self.DT
-        self.lateral_offset += lateral_rate * self.DT
-        self.heading_error = wrap_angle(
-            self.heading_error
-            + (yaw_rate - curvature * longitudinal_rate) * self.DT
-        )
+        _, _, curvature = self.track.geometry(self.s_total)
+        frenet_denominator = 1.0 - curvature * self.lateral_offset
+        yaw_rate = self.speed * math.tan(self.steering) / self.WHEELBASE
+        singular = False
+        floor_active = False
+        min_denominator = frenet_denominator
+
+        if self.frenet_validity == "clamp":
+            # Legacy path, kept only so the committed results can be re-run: one
+            # 0.1 s Euler step with the denominator floored at 0.5. The floor hides
+            # the singularity but injects progress: the rendered Cartesian speed
+            # becomes v * |1 - kappa * d| / 0.5 whenever kappa * d > 0.5.
+            denominator = max(0.5, frenet_denominator)
+            floor_active = frenet_denominator < 0.5
+            longitudinal_rate = self.speed * math.cos(self.heading_error) / denominator
+            lateral_rate = self.speed * math.sin(self.heading_error)
+            self.s_total += longitudinal_rate * self.DT
+            self.lateral_offset += lateral_rate * self.DT
+            self.heading_error = wrap_angle(
+                self.heading_error
+                + (yaw_rate - curvature * longitudinal_rate) * self.DT
+            )
+        else:
+            # Exact Frenet equations (no floor), integrated with the action held over
+            # integration_substeps Euler substeps; a non-positive 1 - kappa * d inside
+            # any substep makes the state singular and ends the episode explicitly.
+            sub_dt = self.DT / self.integration_substeps
+            for _ in range(self.integration_substeps):
+                _, _, curvature = self.track.geometry(self.s_total)
+                frenet_denominator = 1.0 - curvature * self.lateral_offset
+                min_denominator = min(min_denominator, frenet_denominator)
+                if frenet_denominator <= 1e-6:
+                    singular = True
+                    break
+                longitudinal_rate = (
+                    self.speed * math.cos(self.heading_error) / frenet_denominator
+                )
+                lateral_rate = self.speed * math.sin(self.heading_error)
+                self.s_total += longitudinal_rate * sub_dt
+                self.lateral_offset += lateral_rate * sub_dt
+                self.heading_error = wrap_angle(
+                    self.heading_error
+                    + (yaw_rate - curvature * longitudinal_rate) * sub_dt
+                )
+            if singular:
+                # Do not render or advance an orientation-reversing state; the step is
+                # reported as invalid and the episode ends with an explicit reason.
+                self.s_total = previous_progress
+                self.frenet_singular_steps += 1
         delta_progress = self.s_total - previous_progress
         current_laps = math.floor(max(0.0, self.s_total) / self.track.lap_length)
-        lap_event = current_laps > previous_laps
+        lap_event = current_laps > previous_laps and not singular
+        cartesian_speed = (
+            float(np.linalg.norm(self.ego_position() - previous_position)) / self.DT
+            if not singular
+            else 0.0
+        )
 
         if self.traffic:
             _, self.opponent_speed, _ = self._opponent_state()
@@ -497,16 +697,41 @@ class RacingEnv(gym.Env):
         reward, reward_terms = self._reward(
             delta_progress, lap_event, wall, out, collision, caused
         )
-        terminated = bool(lap_event or out or collision)
+        terminated = bool(lap_event or out or collision or singular)
         truncated = bool(self.step_count >= self.max_steps and not terminated)
         completion = bool(lap_event)
         if completion:
             self.last_lap_time = self.step_count * self.DT
+        if singular:
+            termination_reason = "frenet_singular"
+        elif lap_event:
+            termination_reason = "lap_complete"
+        elif out:
+            termination_reason = "track_limit"
+        elif collision:
+            termination_reason = "collision"
+        elif truncated:
+            termination_reason = "time_limit"
+        else:
+            termination_reason = None
 
         self.previous_wall = wall
         self.previous_out = out
         info = self._info(completion=completion)
         info["reward_terms"] = reward_terms
+        info["termination_reason"] = termination_reason
+        # Per-step Frenet diagnostics: make the validity of the (s, d) map and the
+        # rendered Cartesian speed observable without reconstructing them from SVGs.
+        info["frenet"] = {
+            "curvature": float(curvature),
+            "lateral_offset": float(self.lateral_offset),
+            "denominator": float(min_denominator),
+            "floor_active": bool(floor_active),
+            "singular": bool(singular),
+            "speed": float(previous_speed),
+            "cartesian_speed": cartesian_speed,
+            "s_total": float(self.s_total),
+        }
         return self._observation(), reward, terminated, truncated, info
 
     def _info(self, *, completion: bool):
@@ -520,4 +745,5 @@ class RacingEnv(gym.Env):
             "overtakes": self.overtakes,
             "reverse_steps": self.reverse_steps,
             "distance": self.s_total,
+            "frenet_singular_steps": self.frenet_singular_steps,
         }

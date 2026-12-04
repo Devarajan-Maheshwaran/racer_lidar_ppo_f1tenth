@@ -116,7 +116,7 @@ Figure 5: the two committed traces at 4x, one keyframe per 0.1 s step. Red: solo
 
 Mean speed is reconstructed as $\lvert\Delta P\rvert / \Delta t$ from consecutive trace points because the environment's speed is not logged (medians 1.32, 4.00, 3.99, 3.99 m/s); inside-corner share is the fraction of steps with $\mathrm{sign}\,d = \mathrm{sign}\,\kappa$ among steps with $\lvert\kappa\rvert \ge 0.05$. Unrounded values: `artifacts/trajectory_audit.json`.
 
-The baseline, named `pure_pursuit` in the code and CSVs, is not the usual Pure Pursuit look-ahead construction but curvature feed-forward with heading and offset feedback and a curvature-dependent speed target, so its lap time is not a like-for-like reference:
+The baseline, named `pure_pursuit` in the code and CSVs (`curvature_feedforward` is accepted as an alias), is not the usual Pure Pursuit look-ahead construction but curvature feed-forward with heading and offset feedback and a curvature-dependent speed target, so its lap time is not a like-for-like reference:
 
 $$
 \begin{aligned}

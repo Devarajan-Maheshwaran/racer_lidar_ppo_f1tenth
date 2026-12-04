@@ -21,6 +21,31 @@ SOLO_STEPS = 30_000
 TRAFFIC_STEPS = 10_000
 
 
+# Dynamics selection. "consistent" (default) integrates the exact Frenet equations with
+# 20 substeps and terminates explicitly on a singular 1 - kappa * d state; "legacy"
+# reproduces the committed dynamics (single 0.1 s step, denominator floored at 0.5),
+# which is what the committed PPO checkpoints were trained under. The observation,
+# action, and reward contracts are identical in both modes.
+DYNAMICS = {
+    "legacy": {"frenet_validity": "clamp", "integration_substeps": 1},
+    "consistent": {"frenet_validity": "terminate", "integration_substeps": 20},
+}
+_dynamics = DYNAMICS["consistent"]
+
+
+def set_dynamics(mode: str) -> None:
+    global _dynamics
+    if mode not in DYNAMICS:
+        raise ValueError(f"unknown dynamics mode: {mode}")
+    _dynamics = DYNAMICS[mode]
+
+
+def make_env(**kwargs) -> RacingEnv:
+    # Every environment in this script is built here so the selected dynamics mode
+    # applies uniformly to training, evaluation, and the scripted baseline.
+    return RacingEnv(**kwargs, **_dynamics)
+
+
 def make_model(env: RacingEnv, seed: int) -> PPO:
     # Keep the actor and critic small enough for reproducible CPU smoke runs.
     policy_kwargs = dict(
@@ -42,6 +67,13 @@ def make_model(env: RacingEnv, seed: int) -> PPO:
         device="cpu",
         verbose=0,
     )
+
+
+# The scripted baseline's historical label is `pure_pursuit` (kept in every CSV so the
+# committed audit and tables keep parsing). `curvature_feedforward` is an alias that
+# names what the controller actually does; both labels select the same action function.
+BASELINE_LABEL = "pure_pursuit"
+BASELINE_ALIASES = {"pure_pursuit", "curvature_feedforward"}
 
 
 def pure_pursuit_action(env: RacingEnv) -> np.ndarray:
@@ -69,7 +101,7 @@ def rollout(
     track: str,
 ):
     # Run one episode and keep behavioural evidence plus the driven trace.
-    env = RacingEnv(
+    env = make_env(
         traffic=traffic,
         opponent_style=opponent_style,
         reward_profile="v2",
@@ -79,7 +111,7 @@ def rollout(
     trace = [env.ego_position().copy()]
     terminated = truncated = False
     while not (terminated or truncated):
-        if label == "pure_pursuit":
+        if label in BASELINE_ALIASES:
             action = pure_pursuit_action(env)
         else:
             action, _ = model.predict(observation, deterministic=True)
@@ -275,7 +307,7 @@ def demo_frame(env: RacingEnv) -> dict:
 
 def collect_demo(model: PPO, seed: int):
     # Replay one deterministic evaluation with the trained car and traffic.
-    env = RacingEnv(
+    env = make_env(
         traffic=True,
         opponent_style="weaver",
         reward_profile="v2",
@@ -384,7 +416,7 @@ draw(); setInterval(draw, data.intervalMs);
 def preview():
     # Validate the environment before writing the first visible circuit result.
     ARTIFACTS.mkdir(exist_ok=True)
-    env = RacingEnv(traffic=False, reward_profile="v2")
+    env = make_env(traffic=False, reward_profile="v2")
     check_env(env)
     observation, _ = env.reset(seed=101)
     print(f"Observation shape: {observation.shape}")
@@ -401,8 +433,8 @@ def preview():
 
 def exploit():
     # Run the deterministic round trip against both reward profiles.
-    v1 = RacingEnv(reward_profile="v1")
-    v2 = RacingEnv(reward_profile="v2")
+    v1 = make_env(reward_profile="v1")
+    v2 = make_env(reward_profile="v2")
     v1_total = 0.0
     v2_total = 0.0
     for delta in [0.1, -0.1] * 10:
@@ -420,7 +452,7 @@ def train_solo():
     passing_seeds = []
     saved_trace = None
 
-    baseline_env = RacingEnv(traffic=False, reward_profile="v2")
+    baseline_env = make_env(traffic=False, reward_profile="v2")
     untrained = make_model(baseline_env, seed=999)
     rows, _ = evaluate(
         "untrained",
@@ -440,7 +472,7 @@ def train_solo():
     all_rows.extend(rows)
 
     for seed in TRAIN_SEEDS:
-        env = RacingEnv(traffic=False, reward_profile="v2")
+        env = make_env(traffic=False, reward_profile="v2")
         model = make_model(env, seed)
         print(f"Training solo seed {seed} for {SOLO_STEPS} steps")
         model.learn(total_timesteps=SOLO_STEPS)
@@ -495,7 +527,7 @@ def train_traffic():
     all_rows = []
     saved_trace = None
     for seed in summary["passing_seeds"]:
-        env = RacingEnv(
+        env = make_env(
             traffic=True, opponent_style="steady", reward_profile="v2"
         )
         model = PPO.load(
@@ -516,7 +548,7 @@ def train_traffic():
             saved_trace = trace
         env.close()
 
-    baseline_env = RacingEnv(
+    baseline_env = make_env(
         traffic=True, opponent_style="weaver", reward_profile="v2"
     )
     untrained = make_model(baseline_env, seed=999)
@@ -611,7 +643,14 @@ def main():
             "heldout",
         ],
     )
+    parser.add_argument(
+        "--dynamics",
+        choices=sorted(DYNAMICS),
+        default="consistent",
+        help="'legacy' reproduces the committed dynamics; 'consistent' is the audited fix",
+    )
     args = parser.parse_args()
+    set_dynamics(args.dynamics)
     {
         "preview": preview,
         "exploit": exploit,

@@ -1,0 +1,41 @@
+[
+ {
+  "mode": "consistent",
+  "policy": "pure_pursuit",
+  "track": "train",
+  "episodes": 3,
+  "seeds": [
+   101,
+   202,
+   303
+  ],
+  "completed": 3,
+  "off_track": 0,
+  "collision": 0,
+  "time_limit": 0,
+  "frenet_singular": 0,
+  "frenet_floor_steps": 0,
+  "steps_above_cap": 0,
+  "lap_time_s": {
+   "min": 77.5,
+   "median": 77.5,
+   "max": 77.5
+  },
+  "lap_progress": {
+   "min": 1.0004615271146975,
+   "median": 1.0004615959230516,
+   "max": 1.000461662484426
+  },
+  "speed_max_mps": {
+   "min": 2.599876379579655,
+   "max": 2.599876379579655
+  },
+  "cartesian_speed_max_mps": {
+   "min": 2.599875777870242,
+   "max": 2.599875781663261
+  },
+  "wall_contacts": 3,
+  "track_limit_violations": 0,
+  "caused_contacts": 0
+ }
+]
