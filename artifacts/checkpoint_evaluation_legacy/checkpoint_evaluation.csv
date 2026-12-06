@@ -1,0 +1,10 @@
+policy,checkpoint,trained_dynamics,eval_dynamics,seed,track,traffic,completion,status,termination_reason,lap_time,wall_contacts,track_limit_violations,caused_contacts,overtakes,reverse_steps,distance,lap_progress,steps,frenet_singular_steps,frenet_floor_steps,speed_max,cartesian_speed_max,steps_cartesian_above_cap,min_frenet_denominator
+solo_seed_11,solo_seed_11.zip,legacy,legacy,11,train,0,1,finished,lap_complete,26.900000000000002,0,0,0,0,0,114.97195519094448,1.0029347729429319,269,0,8,4.0,6.668118854838599,40,0.08622275808222069
+solo_seed_22,solo_seed_22.zip,legacy,legacy,22,train,0,1,finished,lap_complete,27.1,1,0,0,0,0,114.86874288152669,1.002034421079393,271,0,8,4.0,5.745141423601039,41,-0.24810774302568195
+solo_seed_33,solo_seed_33.zip,legacy,legacy,33,train,0,1,finished,lap_complete,29.200000000000003,0,0,0,0,0,114.8479365378939,1.0018529211171416,292,0,9,4.0,5.3325879705878565,26,0.14578269741042393
+traffic_seed_11,traffic_seed_11.zip,legacy,legacy,11,train,1,1,finished,lap_complete,26.5,0,0,0,1,0,114.69297551064922,1.0005011497010905,265,0,9,4.0,6.331471088790011,44,0.16736063031269865
+traffic_seed_22,traffic_seed_22.zip,legacy,legacy,22,train,1,1,finished,lap_complete,26.900000000000002,1,0,0,1,0,114.8883651371169,1.0022055918872854,269,0,6,4.0,6.184839575137683,43,0.23726757359554962
+traffic_seed_33,traffic_seed_33.zip,legacy,legacy,33,train,1,1,finished,lap_complete,27.6,2,0,0,1,0,114.98228525606137,1.003024885192439,276,0,5,4.0,7.004562954682217,32,0.3103862117362397
+heldout_seed_11,traffic_seed_11.zip,legacy,legacy,11,heldout,1,1,finished,lap_complete,25.400000000000002,0,0,0,1,0,109.70194886374823,1.0010538849788766,254,0,8,4.0,6.029629440641761,45,0.08675127945602534
+heldout_seed_22,traffic_seed_22.zip,legacy,legacy,22,heldout,1,1,finished,lap_complete,25.8,0,0,0,1,0,109.98131313420846,1.0036031440500701,258,0,11,4.0,7.801069431818098,43,0.17319930663352268
+heldout_seed_33,traffic_seed_33.zip,legacy,legacy,33,heldout,1,1,finished,lap_complete,26.8,1,0,0,1,0,109.9296900420425,1.003132072227713,268,0,10,4.0,5.556485962740778,29,0.12390961851987836

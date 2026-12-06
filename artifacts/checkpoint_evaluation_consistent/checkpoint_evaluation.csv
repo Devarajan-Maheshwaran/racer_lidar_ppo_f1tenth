@@ -1,0 +1,10 @@
+policy,checkpoint,trained_dynamics,eval_dynamics,seed,track,traffic,completion,status,termination_reason,lap_time,wall_contacts,track_limit_violations,caused_contacts,overtakes,reverse_steps,distance,lap_progress,steps,frenet_singular_steps,frenet_floor_steps,speed_max,cartesian_speed_max,steps_cartesian_above_cap,min_frenet_denominator
+solo_seed_11,solo_seed_11.zip,legacy,consistent,11,train,0,0,terminated,frenet_singular,,0,0,0,0,0,89.1627941193902,0.7777937369732694,211,1,0,4.0,4.376323296986065,8,-0.1491639797671529
+solo_seed_22,solo_seed_22.zip,legacy,consistent,22,train,0,1,finished,lap_complete,26.8,0,0,0,0,0,114.89623025288574,1.002274201645941,268,0,0,4.0,7.313008248689852,10,0.022097462078799257
+solo_seed_33,solo_seed_33.zip,legacy,consistent,33,train,0,0,terminated,frenet_singular,,1,0,0,0,1,89.21864041115617,0.778280900889539,234,1,0,4.0,9.872578149378516,3,-0.8147476348976581
+traffic_seed_11,traffic_seed_11.zip,legacy,consistent,11,train,1,0,terminated,frenet_singular,,0,0,0,1,0,89.20715423263037,0.7781807035167744,208,1,0,4.0,4.152451649158448,8,-0.3116602654332141
+traffic_seed_22,traffic_seed_22.zip,legacy,consistent,22,train,1,1,finished,lap_complete,26.8,0,0,0,1,0,115.00374773897408,1.0032121088539927,268,0,0,4.0,4.203307344307185,7,0.07184771395692313
+traffic_seed_33,traffic_seed_33.zip,legacy,consistent,33,train,1,0,terminated,frenet_singular,,0,0,0,1,0,88.98187158619376,0.7762154955712659,220,1,0,4.0,4.2578246937123465,5,-0.25237415554733755
+heldout_seed_11,traffic_seed_11.zip,legacy,consistent,11,heldout,1,0,terminated,frenet_singular,,0,0,0,1,0,86.27048961873233,0.7872367782556374,201,1,0,4.0,6.052333073472394,6,-0.3176431306289713
+heldout_seed_22,traffic_seed_22.zip,legacy,consistent,22,heldout,1,0,terminated,frenet_singular,,0,0,0,1,0,86.20309847689806,0.786621819587673,203,1,0,4.0,4.7182719258453965,6,-0.06307467326826832
+heldout_seed_33,traffic_seed_33.zip,legacy,consistent,33,heldout,1,0,terminated,frenet_singular,,0,0,0,1,0,85.7782430650787,0.7827449225501891,216,1,0,4.0,4.254356416725539,3,-0.2251209804275751
