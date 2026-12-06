@@ -153,6 +153,12 @@ Means over three evaluation seeds from the committed CSVs (`artifacts/solo_smoke
 
 Wall contacts and off-track exits count entries into the two regions, not physical collisions. Four trained-PPO episodes ended off-track, each with one exit and no caused contact: traffic seed 11 on evaluation seeds 202 (90.47 m) and 303 (91.61 m), traffic seed 33 on 303 (90.80 m), held-out seed 33 on 202 (88.23 m); their traces were not saved, so I cannot say how they left the track. The untrained policy leaves after about 17 m in every seed. Caused contacts are 0 in every episode.
 
+### Checkpoint evaluation (legacy reproduction and cross-dynamics run)
+
+`python experiment.py evaluate-checkpoints` evaluates each of the nine `(configuration, training seed)` entries on evaluation seed `101` (`EVAL_SEEDS[0]`). Under `--dynamics legacy` (`artifacts/checkpoint_evaluation_legacy/checkpoint_evaluation.csv`), 9/9 rows reproduce the committed seed-101 CSV entries (`solo_smoke.csv`, `traffic_smoke.csv`, `heldout_circuit.csv`), with `frenet_floor_steps` between 5 and 11 and `cartesian_speed_max` between 5.33 and 7.80 m/s against the 4.0 m/s internal cap.
+
+Running the same legacy-trained checkpoints under `--dynamics consistent` (`artifacts/checkpoint_evaluation_consistent/checkpoint_evaluation.csv`) is a cross-dynamics evaluation, not a validation of those policies. On evaluation seed `101`, 2/9 complete (`solo_seed_22` and `traffic_seed_22`, both 26.8 s conditional on completion, `min 1-kd` 0.022 and 0.072) and 7/9 terminate with `frenet_singular` at 77.6-78.7% lap progress (`solo_seed_11`, `solo_seed_33`, `traffic_seed_11`, `traffic_seed_33`, and `heldout_seed_{11,22,33}`), with `frenet_floor_steps` equal to 0 in every row.
+
 ## What the trajectories show
 
 Three findings, at three levels of evidence.
@@ -192,7 +198,7 @@ python experiment.py evaluate-checkpoints --dynamics legacy      --out artifacts
 python experiment.py evaluate-checkpoints --dynamics consistent --out artifacts/checkpoint_evaluation_consistent
 ```
 
-The audit script needs only the standard library and no checkpoint, and exits non-zero if its constants drift from `racing_env.py` or its reconstruction disagrees with the CSVs. `preview`, `exploit` and the evaluation runner need the installed environment but no checkpoint. `evaluate-checkpoints` loads the six committed checkpoints read-only, evaluates each under the configuration it was trained in (solo: no traffic, train circuit; traffic and held-out: `weaver` opponent) and writes one CSV to a new directory; it never trains and never writes into `artifacts/` itself. Every row carries `trained_dynamics` (always `legacy` for the committed checkpoints) and `eval_dynamics`, so a run under the consistent dynamics is a cross-dynamics evaluation, not a validation of that policy. Neither command has been run for this README; the results above come from the committed CSVs and SVGs; the training run (CPU, Python 3.13) is not needed for any of the above.
+The audit script needs only the standard library and no checkpoint, and exits non-zero if its constants drift from `racing_env.py` or its reconstruction disagrees with the CSVs. `preview`, `exploit` and the evaluation runner need the installed environment but no checkpoint. `evaluate-checkpoints` loads the six committed checkpoints read-only, evaluates each under the configuration it was trained in (solo: no traffic, train circuit; traffic and held-out: `weaver` opponent) and writes one CSV to a new directory; it never trains and never writes into `artifacts/` itself. Every row carries `trained_dynamics` (always `legacy` for the committed checkpoints) and `eval_dynamics`, so a run under the consistent dynamics is a cross-dynamics evaluation, not a validation of that policy. Both commands were run on Windows 11 with Python 3.13.7, PyTorch 2.14.1+cpu, Stable-Baselines3 2.9.2, NumPy 2.5.4 and Gymnasium 1.4.0 (CPU): legacy reproduced 9/9 seed-101 rows from the committed CSVs, and the consistent-dynamics cross-dynamics evaluation completed 2/9 and terminated 7/9 with `frenet_singular`. The training run (CPU, Python 3.13) is not needed for any of the above.
 
 ## License
 

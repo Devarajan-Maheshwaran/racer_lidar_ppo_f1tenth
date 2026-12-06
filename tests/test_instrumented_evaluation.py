@@ -120,3 +120,55 @@ def test_experiment_checkpoint_evaluation_command_is_wired_and_labelled():
     assert "already holds an evaluation" in body  # never overwrites
     for name in ("solo_seed_11.zip", "solo_seed_22.zip", "solo_seed_33.zip", "traffic_seed_11.zip", "traffic_seed_22.zip", "traffic_seed_33.zip"):
         assert (ROOT / "artifacts" / name).exists()
+
+
+def _load_csv(path):
+    import csv
+    with open(path, newline="") as fh:
+        return list(csv.DictReader(fh))
+
+
+def test_committed_checkpoint_evaluation_csvs_contract():
+    for mode in ("legacy", "consistent"):
+        csv_path = ROOT / "artifacts" / f"checkpoint_evaluation_{mode}" / "checkpoint_evaluation.csv"
+        assert csv_path.exists(), f"missing {csv_path}"
+        rows = _load_csv(csv_path)
+        assert len(rows) == 9
+        for row in rows:
+            assert row["trained_dynamics"] == "legacy"
+            assert row["eval_dynamics"] == mode
+            if mode == "consistent":
+                assert int(row["frenet_floor_steps"]) == 0
+            else:
+                assert int(row["frenet_floor_steps"]) > 0
+                assert int(row["frenet_singular_steps"]) == 0
+                assert float(row["speed_max"]) <= 4.0
+                assert float(row["cartesian_speed_max"]) > 4.0
+
+
+def test_legacy_checkpoint_evaluation_matches_committed_csvs():
+    legacy_rows = {
+        r["policy"]: r
+        for r in _load_csv(ROOT / "artifacts" / "checkpoint_evaluation_legacy" / "checkpoint_evaluation.csv")
+    }
+    committed = {
+        ("solo", s): next(r for r in _load_csv(ROOT / "artifacts" / "solo_smoke.csv")
+                           if r["policy"] == f"ppo_seed_{s}" and r["seed"] == "101")
+        for s in (11, 22, 33)
+    }
+    committed.update({
+        ("traffic", s): next(r for r in _load_csv(ROOT / "artifacts" / "traffic_smoke.csv")
+                              if r["policy"] == f"traffic_ppo_seed_{s}" and r["seed"] == "101")
+        for s in (11, 22, 33)
+    })
+    committed.update({
+        ("heldout", s): next(r for r in _load_csv(ROOT / "artifacts" / "heldout_circuit.csv")
+                              if r["policy"] == f"traffic_ppo_seed_{s}" and r["seed"] == "101")
+        for s in (11, 22, 33)
+    })
+    for (family, seed), ref in committed.items():
+        got = legacy_rows[f"{family}_seed_{seed}"]
+        for col in ("completion", "wall_contacts", "track_limit_violations", "caused_contacts", "overtakes", "reverse_steps"):
+            assert int(got[col]) == int(ref[col]), f"{family}_seed_{seed} {col}: {got[col]} != {ref[col]}"
+        assert float(got["lap_time"]) == pytest.approx(float(ref["lap_time"]), abs=1e-9)
+        assert float(got["distance"]) == pytest.approx(float(ref["distance"]), abs=1e-9)
