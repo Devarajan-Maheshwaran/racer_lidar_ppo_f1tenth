@@ -182,3 +182,50 @@ def test_consistent_checkpoint_evaluation_summary_matches_the_readme_statement()
     assert all(77.0 <= float(r["lap_progress"]) * 100 <= 79.0 for r in singular)
     # drawn speed spikes in the fold neighbourhood exist in this pre-margin run (the reason the margin exists)
     assert max(float(r["cartesian_speed_max"]) for r in rows) > 9.0
+
+
+def test_v2_checkpoint_evaluation_csvs_contract():
+    for mode in ("legacy", "consistent"):
+        csv_path = ROOT / "artifacts" / f"checkpoint_evaluation_{mode}_v2" / "checkpoint_evaluation.csv"
+        assert csv_path.exists(), f"missing {csv_path}"
+        rows = _load_csv(csv_path)
+        assert len(rows) == 27
+        for row in rows:
+            assert row["trained_dynamics"] == "legacy"
+            assert row["eval_dynamics"] == mode
+            assert float(row["speed_max"]) <= 4.0 + 1e-9
+            if mode == "consistent":
+                assert int(row["frenet_floor_steps"]) == 0
+            else:
+                assert int(row["frenet_floor_steps"]) > 0
+                assert int(row["frenet_singular_steps"]) == 0
+
+
+def test_v2_legacy_checkpoint_evaluation_matches_all_27_committed_rows():
+    legacy_rows = {
+        (r["policy"], r["eval_seed"]): r
+        for r in _load_csv(ROOT / "artifacts" / "checkpoint_evaluation_legacy_v2" / "checkpoint_evaluation.csv")
+    }
+    committed = {}
+    for family, policy_prefix, csv_name in (("solo", "ppo_seed_", "solo_smoke.csv"),
+                                            ("traffic", "traffic_ppo_seed_", "traffic_smoke.csv"),
+                                            ("heldout", "traffic_ppo_seed_", "heldout_circuit.csv")):
+        for row in _load_csv(ROOT / "artifacts" / csv_name):
+            if row["policy"].startswith(policy_prefix):
+                train_seed = row["policy"][len(policy_prefix):]
+                committed[(f"{family}_seed_{train_seed}", row["seed"])] = row
+    assert set(legacy_rows) == set(committed) and len(committed) == 27
+    dnf_count = 0
+    for key, ref in committed.items():
+        got = legacy_rows[key]
+        for col in ("completion", "wall_contacts", "track_limit_violations", "caused_contacts", "overtakes", "reverse_steps"):
+            assert int(got[col]) == int(ref[col]), f"{key} {col}: {got[col]} != {ref[col]}"
+        if ref["lap_time"] == "":
+            assert got["lap_time"] == ""
+            assert int(got["completion"]) == 0
+            assert got["termination_reason"] != ""
+            dnf_count += 1
+        else:
+            assert float(got["lap_time"]) == pytest.approx(float(ref["lap_time"]), abs=1e-9)
+        assert float(got["distance"]) == pytest.approx(float(ref["distance"]), abs=1e-9)
+    assert dnf_count == 4
