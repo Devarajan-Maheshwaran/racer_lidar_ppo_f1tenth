@@ -118,5 +118,7 @@ def test_experiment_checkpoint_evaluation_command_is_wired_and_labelled():
     assert '("traffic", "traffic_seed_{seed}.zip", True, "weaver", "train", "legacy")' in source
     assert '("heldout", "traffic_seed_{seed}.zip", True, "weaver", "heldout", "legacy")' in source
     assert "already holds an evaluation" in body  # never overwrites
+    assert "for eval_seed in EVAL_SEEDS:" in body  # every evaluation seed, not only the first
+    assert '"train_seed": seed, "eval_seed": eval_seed' in body
     for name in ("solo_seed_11.zip", "solo_seed_22.zip", "solo_seed_33.zip", "traffic_seed_11.zip", "traffic_seed_22.zip", "traffic_seed_33.zip"):
         assert (ROOT / "artifacts" / name).exists()

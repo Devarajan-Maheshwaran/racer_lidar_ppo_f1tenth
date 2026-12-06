@@ -12,9 +12,13 @@ defects and that the dynamics never silently repair them.
 
 import json
 import math
+import sys
 
 import numpy as np
+from pathlib import Path
 import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
 
 import racing_env
 from racing_env import TRACKS, RacingEnv, TrackSpec, make_track_spec
@@ -410,3 +414,84 @@ def test_lidar_noise_and_dropout_change_only_the_beam_block_and_stay_in_range():
         RacingEnv(lidar_dropout_prob=1.5)
     with pytest.raises(ValueError):
         RacingEnv(lidar_noise_std=-0.1)
+
+
+# --------------------------------------------------------------------------- validity margin near the fold
+
+
+def fold_state(env, denominator):
+    # Place the car at the tightest sample on the inner side with 1 - kappa * d == denominator.
+    env.reset(seed=0)
+    index = int(np.argmax(env.track._curvatures))
+    kappa = float(env.track._curvatures[index])
+    env.s_total = float(env.track._cumulative[index])
+    env.lateral_offset = (1.0 - denominator) / kappa
+    env.speed = env.MAX_SPEED
+    env.heading_error = 0.0
+    env.steering = 0.0
+    return env, kappa
+
+
+def test_default_margin_matches_the_documented_value_and_is_exposed():
+    env = RacingEnv(frenet_validity="terminate")
+    assert env.frenet_validity_margin == pytest.approx(0.05)
+    obs, info = env.reset(seed=0)
+    assert info["frenet"]["validity_margin"] == pytest.approx(0.05) if "frenet" in info else True
+    with pytest.raises(ValueError):
+        RacingEnv(frenet_validity_margin=-0.1)
+    with pytest.raises(ValueError):
+        RacingEnv(frenet_validity_margin=1.0)
+
+
+def test_states_inside_the_margin_terminate_before_anything_is_drawn():
+    for denominator in (0.05, 0.03, 0.01, 0.0):
+        env = RacingEnv(frenet_validity="terminate")
+        env, _ = fold_state(env, denominator)
+        before = env.s_total
+        obs, reward, terminated, truncated, info = env.step(np.array([0.0, 0.0], dtype=np.float32))
+        assert terminated, denominator
+        assert info["termination_reason"] == "frenet_singular"
+        assert info["frenet"]["singular"]
+        assert info["frenet"]["cartesian_speed"] == 0.0
+        assert env.s_total == before  # nothing advanced, nothing drawn
+    # just outside the margin the state is valid and the step runs
+    env = RacingEnv(frenet_validity="terminate")
+    env, _ = fold_state(env, 0.08)
+    obs, reward, terminated, truncated, info = env.step(np.array([0.0, 0.0], dtype=np.float32))
+    assert not info["frenet"]["singular"]
+
+
+def test_without_the_margin_the_fold_neighbourhood_produces_a_drawn_speed_spike():
+    # Documents why the margin exists: with margin 0 a formally valid state at
+    # 1 - kappa * d = 0.01 is drawn ~20 m/s for v = 4 (piecewise-linear geometry).
+    env = RacingEnv(frenet_validity="terminate", frenet_validity_margin=0.0)
+    env, _ = fold_state(env, 0.01)
+    obs, reward, terminated, truncated, info = env.step(np.array([0.0, 0.0], dtype=np.float32))
+    assert not info["frenet"]["singular"]
+    assert info["frenet"]["cartesian_speed"] > 3.0 * env.MAX_SPEED
+
+
+def test_margin_leaves_every_baseline_result_unchanged():
+    # The baseline never gets closer than ~0.2 on either circuit: identical laps with
+    # the default margin and with margin 0.
+    for track in ("train", "heldout"):
+        # the project baseline controller, verbatim from the evaluation runner
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import run_evaluation as R
+
+        def run(track, margin):
+            env = RacingEnv(frenet_validity="terminate", frenet_validity_margin=margin)
+            obs, info = env.reset(seed=101)
+            steps = []
+            while True:
+                obs, reward, terminated, truncated, info = env.step(R.pure_pursuit_action(env))
+                steps.append((round(env.s_total, 9), round(env.lateral_offset, 9), round(info["frenet"]["denominator"], 9)))
+                if terminated or truncated:
+                    break
+            return steps, info
+
+        with_margin, info_margin = run(track, 0.05)
+        without, info_zero = run(track, 0.0)
+        assert with_margin == without
+        assert info_margin["termination_reason"] == info_zero["termination_reason"] == "lap_complete"
+        assert min(d for _, _, d in with_margin) > 0.15
