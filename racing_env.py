@@ -393,6 +393,7 @@ class RacingEnv(gym.Env):
         max_steps: int = 800,
         frenet_validity: str = "terminate",
         integration_substeps: int = 20,
+        frenet_validity_margin: float = 0.05,
         lidar_noise_std: float = 0.0,
         lidar_dropout_prob: float = 0.0,
     ):
@@ -426,6 +427,18 @@ class RacingEnv(gym.Env):
         if int(integration_substeps) < 1:
             raise ValueError("integration_substeps must be >= 1")
         self.integration_substeps = int(integration_substeps)
+        # The Frenet map is treated as singular once 1 - kappa * d falls to this
+        # margin, not only at zero. The centreline is sampled (18 points per spline
+        # segment) and geometry() interpolates tangents linearly, so near the fold
+        # the drawn offset polyline is no longer a true offset of a smooth curve:
+        # its arc length per metre of s is not 1 - kappa * d, and the rendered point
+        # jumps although the state is formally valid. The baseline never gets closer
+        # than ~0.2 on either shipped circuit, so the margin changes nothing there;
+        # it only converts the last few steps before the fold into an explicit,
+        # observable termination instead of a drawn speed spike.
+        if not 0.0 <= float(frenet_validity_margin) < 1.0:
+            raise ValueError("frenet_validity_margin must be in [0, 1)")
+        self.frenet_validity_margin = float(frenet_validity_margin)
         # Optional sensor robustness (default OFF: bit-identical observations).
         # noise:  Gaussian range noise with this standard deviation in metres.
         # dropout: probability that a beam reads the maximum range (lost return).
@@ -645,7 +658,7 @@ class RacingEnv(gym.Env):
                 _, _, curvature = self.track.geometry(self.s_total)
                 frenet_denominator = 1.0 - curvature * self.lateral_offset
                 min_denominator = min(min_denominator, frenet_denominator)
-                if frenet_denominator <= 1e-6:
+                if frenet_denominator <= self.frenet_validity_margin:
                     singular = True
                     break
                 longitudinal_rate = (
@@ -728,6 +741,7 @@ class RacingEnv(gym.Env):
             "denominator": float(min_denominator),
             "floor_active": bool(floor_active),
             "singular": bool(singular),
+            "validity_margin": self.frenet_validity_margin,
             "speed": float(previous_speed),
             "cartesian_speed": cartesian_speed,
             "s_total": float(self.s_total),
