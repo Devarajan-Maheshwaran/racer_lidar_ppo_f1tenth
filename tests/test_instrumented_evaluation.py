@@ -229,3 +229,15 @@ def test_v2_legacy_checkpoint_evaluation_matches_all_27_committed_rows():
             assert float(got["lap_time"]) == pytest.approx(float(ref["lap_time"]), abs=1e-9)
         assert float(got["distance"]) == pytest.approx(float(ref["distance"]), abs=1e-9)
     assert dnf_count == 4
+
+
+def test_experiment_cli_defaults_to_the_committed_dynamics():
+    # Protection for the committed artifacts: experiment.py must default to the legacy
+    # dynamics so `preview`, `heldout`, `demo` and the training commands reproduce the
+    # committed files; the audited fix is opt-in via --dynamics consistent.
+    source = (ROOT / "experiment.py").read_text()
+    assert '_dynamics = DYNAMICS["legacy"]' in source and '_dynamics_name = "legacy"' in source
+    main_block = source[source.index("def main():"):]
+    assert 'default="legacy"' in main_block
+    assert 'print(f"dynamics: {args.dynamics}"' in main_block
+    assert "will replace files produced under the legacy dynamics" in main_block
