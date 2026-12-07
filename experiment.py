@@ -30,8 +30,11 @@ DYNAMICS = {
     "legacy": {"frenet_validity": "clamp", "integration_substeps": 1},
     "consistent": {"frenet_validity": "terminate", "integration_substeps": 20, "frenet_validity_margin": 0.05},
 }
-_dynamics = DYNAMICS["consistent"]
-_dynamics_name = "consistent"
+# Default: "legacy", so every documented command reproduces the committed artifacts
+# (preview regenerates Figure 4 byte for byte; the checkpoints reproduce the committed
+# CSV rows). "--dynamics consistent" is the audited fix and is opt-in for new runs.
+_dynamics = DYNAMICS["legacy"]
+_dynamics_name = "legacy"
 
 
 def set_dynamics(mode: str) -> None:
@@ -735,11 +738,14 @@ def main():
     parser.add_argument(
         "--dynamics",
         choices=sorted(DYNAMICS),
-        default="consistent",
-        help="'legacy' reproduces the committed dynamics; 'consistent' is the audited fix",
+        default="legacy",
+        help="'legacy' (default) reproduces the committed dynamics and artifacts; 'consistent' is the audited fix (opt-in)",
     )
     args = parser.parse_args()
     set_dynamics(args.dynamics)
+    print(f"dynamics: {args.dynamics}" + (" (committed dynamics; artifacts reproduce as committed)" if args.dynamics == "legacy" else " (audited fix; results differ from the committed artifacts)"))
+    if args.dynamics != "legacy" and args.command in {"preview", "train-solo", "train-traffic", "demo", "heldout"}:
+        print(f"NOTE: {args.command} writes into artifacts/ and will replace files produced under the legacy dynamics; run it in a copy of the repository unless that is intended.")
     {
         "preview": preview,
         "exploit": exploit,
