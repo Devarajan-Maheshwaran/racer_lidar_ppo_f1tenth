@@ -644,7 +644,7 @@ CHECKPOINT_EVALUATIONS = (
 )
 
 
-def evaluate_checkpoints(out_dir: Path, seeds: tuple[int, ...] = (11, 22, 33), dynamics: str | None = None):
+def evaluate_checkpoints(out_dir: Path, seeds: tuple[int, ...] = (11, 22, 33), dynamics: str | None = None, trace: bool = False):
     # Load every committed checkpoint and evaluate it; never train, never write into
     # artifacts/ itself. Each row carries the dynamics mode it ran under and the mode
     # the checkpoint was trained under, so a legacy-trained policy run under the
@@ -658,7 +658,8 @@ def evaluate_checkpoints(out_dir: Path, seeds: tuple[int, ...] = (11, 22, 33), d
     fields = ["policy", "checkpoint", "trained_dynamics", "eval_dynamics", "train_seed", "eval_seed", "track", "traffic", "completion",
               "status", "termination_reason", "lap_time", "wall_contacts", "track_limit_violations", "caused_contacts",
               "overtakes", "reverse_steps", "distance", "lap_progress", "steps", "frenet_singular_steps",
-              "frenet_floor_steps", "speed_max", "cartesian_speed_max", "steps_cartesian_above_cap", "min_frenet_denominator"]
+              "frenet_floor_steps", "speed_max", "cartesian_speed_max", "steps_cartesian_above_cap", "min_frenet_denominator",
+              "trace_file"]
     rows = []
     for label, pattern, traffic, opponent_style, track, trained in CHECKPOINT_EVALUATIONS:
         for seed in seeds:
@@ -672,10 +673,25 @@ def evaluate_checkpoints(out_dir: Path, seeds: tuple[int, ...] = (11, 22, 33), d
                 observation, info = env.reset(seed=eval_seed)
                 speeds, cartesian, denominators = [], [], []
                 floor_steps = 0
+                trace_rows = []
                 terminated = truncated = False
                 while not (terminated or truncated):
                     action, _ = model.predict(observation, deterministic=True)
+                    position_before = env.ego_position()
+                    speed_before = env.speed
                     observation, _, terminated, truncated, info = env.step(action)
+                    if trace:
+                        # Same compact per-step record as scripts/run_evaluation.py, so a
+                        # checkpoint episode (failures included) can be inspected step by step.
+                        position = env.ego_position()
+                        frenet = info["frenet"]
+                        trace_rows.append([
+                            env.step_count * env.DT, f"{position[0]:.5f};{position[1]:.5f}", env.DT, f"{speed_before:.5f}",
+                            f"{env.speed:.5f}", f"{frenet['cartesian_speed']:.5f}", f"{env.heading_error:.5f}", f"{env.steering:.5f}",
+                            f"{frenet['s_total']:.5f}", f"{frenet['lateral_offset']:.5f}", f"{frenet['curvature']:.5f}", f"{frenet['denominator']:.5f}",
+                            frenet["floor_active"], frenet["singular"], f"{env.s_total / env.track.lap_length:.5f}",
+                            f"{float(action[0]):.5f}", f"{float(action[1]):.5f}", f"{position[0] - position_before[0]:.5f}", f"{position[1] - position_before[1]:.5f}",
+                        ])
                     speeds.append(env.speed)
                     cartesian.append(info["frenet"]["cartesian_speed"])
                     denominators.append(info["frenet"]["denominator"])
@@ -699,6 +715,16 @@ def evaluate_checkpoints(out_dir: Path, seeds: tuple[int, ...] = (11, 22, 33), d
                       f"track={track:7s}: {r['steps']:4d} steps, {r['status']:9s} ({r['termination_reason']}), progress {r['lap_progress']*100:5.1f}%, "
                       f"v_max {r['speed_max']:.2f}, cart_max {r['cartesian_speed_max']:.2f}, floor {r['frenet_floor_steps']}, "
                       f"singular {r['frenet_singular_steps']}, min 1-kd {r['min_frenet_denominator']:.3f}")
+                if trace and trace_rows:
+                    traces_dir = out_dir / "traces"
+                    traces_dir.mkdir(exist_ok=True)
+                    trace_path = traces_dir / f"{label}_seed_{seed}_eval{eval_seed}_{dynamics}.csv"
+                    with open(trace_path, "w", newline="") as handle:
+                        handle.write(f"# policy={label}_seed_{seed} checkpoint={path.name} trained_dynamics={trained} eval_dynamics={dynamics} eval_seed={eval_seed} track={track} traffic={int(traffic)}\n")
+                        handle.write("t,position,dt,speed_before,speed_after,cartesian_speed,heading_error,steering,s_total,lateral_offset,curvature,frenet_denominator,frenet_floor_active,frenet_singular,lap_progress,action_steer,action_accel,dx,dy\n")
+                        for row in trace_rows:
+                            handle.write(",".join(str(v) for v in row) + "\n")
+                    r["trace_file"] = str(trace_path.relative_to(out_dir))
                 env.close()
     with open(out_dir / "checkpoint_evaluation.csv", "w", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=fields)
@@ -729,6 +755,11 @@ def main():
         help="evaluate-checkpoints: output directory (default artifacts/checkpoint_evaluation_<dynamics>; must not exist)",
     )
     parser.add_argument(
+        "--trace",
+        action="store_true",
+        help="evaluate-checkpoints: also write a compact per-step CSV trace for every checkpoint episode (traces/ under --out)",
+    )
+    parser.add_argument(
         "--seeds",
         type=int,
         nargs="+",
@@ -754,7 +785,7 @@ def main():
         "demo": demo,
         "heldout": heldout,
         "evaluate-checkpoints": lambda: evaluate_checkpoints(
-            Path(args.out) if args.out else ARTIFACTS / f"checkpoint_evaluation_{args.dynamics}", tuple(args.seeds), args.dynamics
+            Path(args.out) if args.out else ARTIFACTS / f"checkpoint_evaluation_{args.dynamics}", tuple(args.seeds), args.dynamics, args.trace
         ),
     }[args.command]()
 

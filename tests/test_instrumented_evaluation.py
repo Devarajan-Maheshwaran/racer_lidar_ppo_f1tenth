@@ -241,3 +241,16 @@ def test_experiment_cli_defaults_to_the_committed_dynamics():
     assert 'default="legacy"' in main_block
     assert 'print(f"dynamics: {args.dynamics}"' in main_block
     assert "will replace files produced under the legacy dynamics" in main_block
+
+
+def test_experiment_checkpoint_evaluation_trace_option():
+    # Phase 4 completeness for PPO episodes: --trace writes the runner's compact per-step
+    # CSV for every checkpoint episode, failures included; the summary CSV gains trace_file.
+    source = (ROOT / "experiment.py").read_text()
+    assert '"--trace",' in source
+    body = source[source.index("def evaluate_checkpoints("):source.index("def main():")]
+    assert "trace: bool = False" in body
+    assert 'out_dir / "traces"' in body
+    assert '"trace_file"]' in body
+    for column in ("cartesian_speed", "frenet_denominator", "frenet_singular", "lap_progress", "action_steer"):
+        assert column in body
