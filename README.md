@@ -10,7 +10,7 @@
 ![policy: PPO, 64x64 Tanh MLP](https://img.shields.io/badge/policy-PPO%20%C2%B7%2064x64%20Tanh%20MLP-0b3d25)
 ![evidence: 39 episodes, 4 audited traces](https://img.shields.io/badge/evidence-39%20episodes%20%C2%B7%204%20audited%20traces-0b3d25)
 
-*PPO on 24 LiDAR rays in a custom 2D Frenet-frame simulator, with a scripted baseline and an audit of the saved trajectories.*
+*PPO on 24 LiDAR rays in a custom F1TENTH-inspired 2D Frenet-frame simulator, with a scripted baseline and an audit of the saved trajectories (simulator only; no physical car or sim-to-real validation).*
 
 A curiosity project about how PPO learns to drive a small simulator, and how reward choices can create unintended incentives. I trained a policy, compared it with a scripted controller, and audited the saved trajectories rather than trusting reward totals. A fast simulated lap reflects the reward and the simulator's assumptions as much as driving skill: the trained policies take the inside line, their closest approaches in the three audited PPO laps were approximately 5-20 mm inside the wall-penalty threshold, and nothing in the simulator makes that costly.
 
@@ -85,7 +85,7 @@ A closed Catmull-Rom spline through 41 control points, 114.64 m long and 2.0 m w
 
 Figure 4: the circuit as `python experiment.py preview` renders it: curbs at the corners, start/finish, a decorative pit lane, and the scripted baseline's lap.
 
-The held-out circuit perturbs the control points deterministically (109.59 m, $\lvert\kappa\rvert$ up to 3.17); it tests sensitivity to a changed curvature profile, not generalization to an independent track.
+The held-out geometry evaluation perturbs the control points deterministically (109.59 m, $\lvert\kappa\rvert$ up to 3.17); it tests sensitivity to a changed curvature profile, not generalization to an independent or unseen track.
 
 ## Training and evaluation
 
@@ -114,7 +114,7 @@ Figure 5: the two committed traces at 4x, one keyframe per 0.1 s step. Red: solo
 | `pure_pursuit` (scripted baseline) | solo | 773 | 1.49 | 1.48 | 0.886 | 61.5% |
 | PPO (`v2`, seed 11) | solo | 269 | 3.89 | 4.27 | 0.875 | 85.9% |
 | PPO (`v2`, seed 11) | traffic, weaver | 265 | 3.87 | 4.33 | 0.873 | 86.6% |
-| PPO (`v2`, seed 11) | held-out curvature | 254 | 3.85 | 4.32 | 0.860 | 85.5% |
+| PPO (`v2`, seed 11) | held-out geometry | 254 | 3.85 | 4.32 | 0.860 | 85.5% |
 
 Mean speed is reconstructed as $\lvert\Delta P\rvert / \Delta t$ from consecutive trace points because the environment's speed is not logged (medians 1.32, 4.00, 3.99, 3.99 m/s); inside-corner share is the fraction of steps with $\mathrm{sign}\,d = \mathrm{sign}\,\kappa$ among steps with $\lvert\kappa\rvert \ge 0.05$. Unrounded values: `artifacts/trajectory_audit.json`.
 
