@@ -139,9 +139,13 @@ Figure 6: lateral offset against the 0.88 m trigger and the 1.0 m boundary (top)
 
 Figure 7: the three PPO laps of the table above, as `experiment.py` drew them when evaluating the checkpoints.
 
-### Every episode (evaluation seeds 101, 202, 303)
+### Episode outcomes under each policy's own configuration (evaluation seeds 101, 202, 303)
 
 Means over three evaluation seeds from the committed CSVs (`artifacts/solo_smoke.csv`, `traffic_smoke.csv`, `heldout_circuit.csv`); lap time over completed laps only.
+
+> **Not a like-for-like comparison.** The scripted baseline's speed target is capped at 2.6 m/s,
+> so its lap time is not comparable to the PPO policies'. The table reports what each policy did
+> under its own configuration; it is not a speedup claim.
 
 | Policy | Train steps | Completions | Lap time (s) | Wall contacts | Off-track exits |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -190,7 +194,7 @@ pip install -r requirements.txt                     # for the env, the tests and
 python3 scripts/analyze_committed_rollouts.py       # prints the seed-101 table; rewrites artifacts/trajectory_audit.json and Figure 6
 python experiment.py preview                        # redraws artifacts/preview.svg (Figure 4)
 python experiment.py exploit                        # v1 vs v2 round-trip arithmetic on the reward function, no training
-pytest tests/                                       # 34 tests: env contract, geometry table, Frenet validity, speed identity, traces
+pytest tests/                                       # 46 tests collected via .venv/Scripts/python.exe -m pytest --collect-only (pytest 9.2.0): env contract, geometry table, Frenet validity, speed identity, traces
 python scripts/run_evaluation.py --speed-audit      # re-derives the committed-trace speeds; PASS/FAIL on the known-speed test
 python scripts/run_evaluation.py --out artifacts/instrumented_rerun   # per-step traces + summary for the scripted baseline and a random policy
 # PPO checkpoints (needs the pinned environment above: Python 3.13, torch 2.14.1 CPU build, sb3 2.9.2):
