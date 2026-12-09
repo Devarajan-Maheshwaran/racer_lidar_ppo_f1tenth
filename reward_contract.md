@@ -1,3 +1,5 @@
+> **Reader's guide:** this file defines the simulator's observation, action and reward behavior. It is a specification of what the environment pays for, not evidence that a trained policy drives safely or well. For outcomes, read [experiment notes](experiment_notes.md) and the [root README](README.md); for the numerical audit and caveats, see the [full research record](RESEARCH_RECORD.md).
+
 # Reward Contract
 
 ## Intended behaviour
