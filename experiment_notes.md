@@ -1,3 +1,5 @@
+> **Reader's guide:** these are concise observations about reward design and saved trajectories. The [root README](README.md) is the project overview; the [full research record](RESEARCH_RECORD.md) contains the complete evaluation tables, simulator audit and reproduction steps. The additional scripted-controller diagnostics below must not be confused with PPO evaluation.
+
 # Notes: reward loophole and trajectory observations
 
 ## Reward `v1` loophole (the first reward; demonstrated on the reward function)
@@ -15,3 +17,14 @@ Peak `|d|` in the three audited `v2` laps is 0.875, 0.873 and 0.860 m against th
 ## Open questions
 
 Four trained-PPO episodes ended off-track (traffic seed 11 on evaluation seeds 202 and 303, traffic seed 33 on 303, held-out seed 33 on 202), each after 88.2-91.6 m; their per-step traces were not saved, so the mechanism is unknown. The inner offset wall folds at 30 of 738 centerline samples (`|kappa| > 1 / half_width`), and the curvature observations saturate above `|kappa| = 0.35`. Proposed follow-up experiments and their trade-offs are listed in the README.
+
+
+## Later scripted-controller diagnostics
+
+The following later runs are committed as separate instrumented records. They extend the simulator checks, not the PPO checkpoint evaluation described in the root README.
+
+- **Original circuits and dynamics:** `artifacts/instrumented/` evaluates the scripted Pure Pursuit baseline and a random policy on the training and deterministically perturbed circuit, under legacy and consistent dynamics, with three evaluation seeds per setting. Pure Pursuit completed all 12 episodes; the random policy completed none and went off track in all 12. The run used no added LiDAR noise or dropout.
+- **Generated circuits:** `artifacts/instrumented_generalisation/` evaluates only the scripted Pure Pursuit baseline on three deterministic generated circuits, under both dynamics modes and three seeds. All 18 episodes completed without wall contacts or track-limit violations. This is not PPO generalization evidence.
+- **Sensor perturbation:** `artifacts/instrumented_sensor_robustness/` evaluates only the scripted Pure Pursuit baseline on the training circuit, using consistent dynamics, LiDAR noise standard deviation 0.05 and ray dropout 0.20. All three episodes completed, with three wall-contact entries. This is not PPO sensor-robustness evidence.
+
+Each directory's `run_config.json` records the settings and `summary.json` records the outcomes. Keep these diagnostic runs separate from the legacy-trained PPO checkpoint tables.
