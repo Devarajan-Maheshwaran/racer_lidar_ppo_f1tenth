@@ -16,7 +16,7 @@ This document preserves the detailed README from the previous project revision, 
 ![track: Montmeló Mini, 114.64 m](https://img.shields.io/badge/track-Montmel%C3%B3_Mini%20%C2%B7%20114.64%20m-0b3d25)
 ![observation: 33-dim, 24 LiDAR rays](https://img.shields.io/badge/observation-33--dim%20%C2%B7%2024%20LiDAR%20rays-0b3d25)
 ![policy: PPO, 64x64 Tanh MLP](https://img.shields.io/badge/policy-PPO%20%C2%B7%2064x64%20Tanh%20MLP-0b3d25)
-![evidence: 39 episodes, 4 audited traces](https://img.shields.io/badge/evidence-39%20episodes%20%C2%B7%204%20audited%20traces-0b3d25)
+![evidence: saved checkpoints and trajectory audit](https://img.shields.io/badge/evidence-saved%20checkpoints%20%2B%20trajectory%20audit-0b3d25)
 
 *PPO on 24 LiDAR rays in a custom F1TENTH-inspired 2D Frenet-frame simulator, with a scripted baseline and an audit of the saved trajectories (simulator only; no physical car or sim-to-real validation).*
 
